@@ -1,0 +1,37 @@
+# API (Laravel)
+api/vendor/
+api/.env
+api/.env.backup
+api/storage/*.key
+api/storage/framework/cache/*
+api/storage/framework/sessions/*
+api/storage/framework/views/*
+api/storage/logs/*
+!api/storage/framework/cache/.gitkeep
+!api/storage/framework/sessions/.gitkeep
+!api/storage/framework/views/.gitkeep
+!api/storage/logs/.gitkeep
+api/bootstrap/cache/*.php
+api/public/hot
+api/public/storage
+api/.phpunit.cache
+api/storage/phpstan/
+
+# Web (Next.js)
+web/node_modules/
+web/.next/
+web/out/
+web/.env*.local
+
+# Mobile (Expo)
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+
+# Général
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+.claude/

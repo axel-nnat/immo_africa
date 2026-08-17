@@ -1,0 +1,18 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    parallel:
+        maximumNumberOfProcesses: 1
+
+    paths:
+        - app
+
+    # Niveau 5, pas 6 — voir docs/decisions/0003 (deux documents maîtres
+    # divergent sur ce point ; 5 est le choix retenu, plus facile à durcir
+    # progressivement qu'à assouplir une fois le code accumulé).
+    level: 5
+
+    tmpDir: storage/phpstan
+
+    
