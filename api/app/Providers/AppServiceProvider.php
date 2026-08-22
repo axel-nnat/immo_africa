@@ -2,8 +2,16 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Services\Otp\MockSmsProvider;
+use App\Services\Otp\SmsProviderContract;
+use App\Services\Security\AntivirusScannerContract;
+use App\Services\Security\MockAntivirusScanner;
+use App\Services\Verification\MockOcrService;
+use App\Services\Verification\OcrServiceContract;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
@@ -12,7 +20,14 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Chaque interface ci-dessous est bindée sur son unique driver
+        // actuel (mock). Point d'extension (Tome II 1.3, Tome III 6.1) :
+        // ajouter un driver réel, puis remplacer ce binding fixe par un
+        // switch sur config('immoafrica.*.driver') (déjà piloté par
+        // SMS_DRIVER / OCR_DRIVER / ANTIVIRUS_DRIVER en .env).
+        $this->app->bind(SmsProviderContract::class, MockSmsProvider::class);
+        $this->app->bind(OcrServiceContract::class, MockOcrService::class);
+        $this->app->bind(AntivirusScannerContract::class, MockAntivirusScanner::class);
     }
 
     public function boot(): void
@@ -37,5 +52,27 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(10)->by('otp-ip:'.$request->ip()),
             ];
         });
+
+        // Étape 1 — limiteur distinct pour la vérification elle-même : la
+        // règle des 3 tentatives est déjà portée par OtpService (blocage
+        // métier), ce limiteur est une couche infra supplémentaire contre
+        // l'abus automatisé, avec un budget plus large que `otp` puisqu'il
+        // ne protège pas l'envoi de SMS (qui a un coût direct par unité).
+        RateLimiter::for('otp-verify', function (Request $request) {
+            $phoneKey = $request->input('phone', 'unknown');
+
+            return [
+                Limit::perMinute(6)->by('otp-verify-phone:'.$phoneKey),
+                Limit::perMinute(20)->by('otp-verify-ip:'.$request->ip()),
+            ];
+        });
+
+        // Étape 1 — Tome II 1.2 : "Administrateur : accès strictement
+        // interne" et "Agent immobilier : badge de certification
+        // obligatoire avant d'agir comme tel".
+        Gate::define('access-admin', fn (User $user) => $user->role === 'admin');
+
+        Gate::define('act-as-agent', fn (User $user) => $user->role === 'agent'
+            && $user->agent_certification_status === 'certified');
     }
 }

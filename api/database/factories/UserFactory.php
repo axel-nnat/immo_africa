@@ -12,14 +12,9 @@ use Illuminate\Support\Str;
  */
 class UserFactory extends Factory
 {
-    /**
-     * The current password being used by the factory.
-     */
     protected static ?string $password;
 
     /**
-     * Define the model's default state.
-     *
      * @return array<string, mixed>
      */
     public function definition(): array
@@ -27,19 +22,31 @@ class UserFactory extends Factory
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
+            'email_verified_at' => null,
+            // Format camerounais (+237 puis 9 chiffres) — voir
+            // app/Http/Requests/Auth/RequestOtpRequest.
+            'phone' => '+237'.fake()->unique()->numerify('6########'),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role' => null,
         ];
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
-    public function unverified(): static
+    public function withRole(string $role): static
+    {
+        return $this->state(fn (array $attributes) => ['role' => $role]);
+    }
+
+    public function phoneVerified(): static
+    {
+        return $this->state(fn (array $attributes) => ['phone_verified_at' => now()]);
+    }
+
+    public function cniVerified(): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'cni_verified_at' => now(),
+            'cni_review_status' => 'verified',
         ]);
     }
 }

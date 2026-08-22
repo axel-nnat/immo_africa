@@ -2,6 +2,8 @@ includes:
     - vendor/larastan/larastan/extension.neon
 
 parameters:
+    
+
     parallel:
         maximumNumberOfProcesses: 1
 
@@ -14,5 +16,3 @@ parameters:
     level: 5
 
     tmpDir: storage/phpstan
-
-    
