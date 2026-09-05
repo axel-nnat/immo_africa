@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Enums\PricePeriod;
+use App\Enums\UsageClass;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * Construite directement depuis un hit Meilisearch (tableau associatif,
+ * voir Listing::toSearchableArray()), pas depuis un modèle Eloquent —
+ * volontaire (docs/decisions/0021) : évite un aller-retour DB
+ * supplémentaire pour chaque résultat de recherche, l'index est déjà une
+ * réplique suffisante pour l'affichage d'une liste. $this->resource est
+ * donc un array, jamais un Listing.
+ */
+class ListingSearchResource extends JsonResource
+{
+    private const EXCERPT_LENGTH = 160;
+
+    public function toArray(Request $request): array
+    {
+        $hit = $this->resource;
+
+        return [
+            'id' => $hit['id'],
+            'usage_class' => $hit['usage_class'],
+            'usage_class_label' => UsageClass::tryFrom($hit['usage_class'] ?? '')?->label(),
+            'property_type' => $hit['property_type'],
+            'price_period' => $hit['price_period'],
+            'price_period_label' => PricePeriod::tryFrom($hit['price_period'] ?? '')?->label(),
+            'title' => $hit['title'],
+            'excerpt' => $this->excerpt($hit['description'] ?? null),
+            'price' => $hit['price'],
+            'surface_m2' => $hit['surface_m2'],
+            'city' => $hit['city'],
+            'neighborhood' => $hit['neighborhood'],
+            'landmark' => $hit['landmark'],
+            'amenities' => $hit['amenities'] ?? [],
+            'indice_immoafrica' => $hit['indice_immoafrica'],
+            'is_boosted' => (bool) ($hit['is_boosted'] ?? false),
+            'lat' => $hit['_geo']['lat'] ?? null,
+            'lng' => $hit['_geo']['lng'] ?? null,
+            'thumbnail_url' => $this->thumbnailUrl($hit['photo_urls'] ?? []),
+        ];
+    }
+
+    private function excerpt(?string $description): ?string
+    {
+        if ($description === null || mb_strlen($description) <= self::EXCERPT_LENGTH) {
+            return $description;
+        }
+
+        return mb_substr($description, 0, self::EXCERPT_LENGTH).'…';
+    }
+
+    /**
+     * Hypothèse à confirmer (Lot 2B) : chaque entrée de photo_urls est un
+     * tableau avec une clé 'thumbnail'. Si la structure réelle diffère,
+     * seul ce point de rattachement est à corriger — pas la logique de
+     * recherche elle-même. Gère aussi le cas où photo_urls contiendrait
+     * de simples chaînes, par prudence.
+     */
+    private function thumbnailUrl(array $photoUrls): ?string
+    {
+        if ($photoUrls === []) {
+            return null;
+        }
+
+        $first = $photoUrls[0];
+
+        if (is_array($first)) {
+            return $first['thumbnail'] ?? $first['medium'] ?? $first['large'] ?? array_values($first)[0] ?? null;
+        }
+
+        return is_string($first) ? $first : null;
+    }
+}

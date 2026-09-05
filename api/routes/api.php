@@ -2,8 +2,13 @@
 
 use App\Http\Controllers\Api\V1\Admin\CniReviewController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BoostOrderController;
 use App\Http\Controllers\Api\V1\DocumentController;
+use App\Http\Controllers\Api\V1\ListingController;
+use App\Http\Controllers\Api\V1\ListingInspectionController;
+use App\Http\Controllers\Api\V1\ListingMediaController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -45,8 +50,31 @@ Route::prefix('v1')->group(function () {
         Route::middleware('can:access-admin')->prefix('admin')->group(function () {
             Route::post('/users/{user}/cni-review', [CniReviewController::class, 'review']);
         });
+
+        // Étape 2, Lot 2A — Annonces (Tome III 5.2)
+        Route::post('/listings', [ListingController::class, 'store']);
+        Route::get('/listings/mine', [ListingController::class, 'indexMine']);
+        Route::post('/listings/{listing}/photos', [ListingMediaController::class, 'storePhotos']);
+        Route::post('/listings/{listing}/video', [ListingMediaController::class, 'storeVideo']);
+        Route::put('/listings/{listing}', [ListingController::class, 'update']);
+        Route::post('/listings/{listing}/submit', [ListingController::class, 'submit']);
+        Route::post('/listings/{listing}/inspection', [ListingInspectionController::class, 'store']);
+        Route::post('/listings/{listing}/boost', [BoostOrderController::class, 'store']);
+        Route::get('/boost-orders/{boostOrder}', [BoostOrderController::class, 'show']);
     });
 
-    // Les routes /listings/*, /search/*... arrivent Étape par Étape,
-    // à partir de l'Étape 2.
+    // Publique — hors du groupe auth:sanctum, volontairement (Tome III 2.1,
+    // "Mode Découverte" : navigation libre sans compte). Le controller lit
+    // $request->user('sanctum') en interne pour distinguer un visiteur
+    // anonyme d'un propriétaire connecté consultant son propre brouillon.
+    Route::get('/listings/{listing}', [ListingController::class, 'show']);
+    Route::get('/listings/{listing}/inspection', [ListingInspectionController::class, 'show']);
+
+    // Étape 3, Lot 3A — Recherche (Tome III 1.3). Publique au même titre
+    // que les deux routes ci-dessus : un visiteur non connecté doit
+    // pouvoir chercher (Mode Découverte). Pas de nuance
+    // $request->user('sanctum') ici, contrairement à show() : la
+    // visibilité d'un résultat de recherche ne dépend jamais de qui
+    // regarde, seulement de listing.status = published.
+    Route::get('/search', [SearchController::class, 'index']);
 });

@@ -2,27 +2,17 @@
 
 namespace App\Policies;
 
+use App\Enums\ListingStatus;
 use App\Models\Listing;
 use App\Models\User;
 
 /**
- * Tome II, tableau 1.2. Seule la publication d'annonce est concrètement
- * actionnable et testable à l'Étape 1 (le reste du tableau — recherche,
- * réservation, portefeuille agent, modération... — dépend de
- * fonctionnalités construites aux étapes suivantes et sera porté par leurs
- * propres Policies le moment venu, ex. ApplicationPolicy à l'Étape 5).
+ * Tome II, tableau 1.2. create() couvre les 4 rôles. view()/update()/
+ * submit() ajoutés au Lot 2A, inspect() au Lot 2C, boost() au Lot 2D.
  *
- * create() couvre donc les 4 rôles d'un coup sur cette seule action :
- *   - Demandeur  : refusé  ("ne peut pas publier d'annonce", 1.2)
- *   - Propriétaire : autorisé sous 2 annonces gratuites (1.2)
- *   - Agent      : autorisé seulement si badge de certification (1.2, 4.2)
- *   - Administrateur : refusé ("accès strictement interne", 1.2)
- *
- * Hypothèse (à ajuster à l'Étape 2 si besoin) : le plafond de 2 annonces
- * gratuites compte TOUTES les annonces du propriétaire, sans filtrer par
- * statut — le schéma complet de `listings` (statuts, cycle de vie) n'est
- * pas encore entre mes mains à cette étape ; seule la colonne `owner_id`
- * est confirmée (relation User::listings()).
+ * boost() : seul le propriétaire d'une annonce PUBLIÉE peut la booster —
+ * booster une annonce pas encore visible n'a pas de sens (Tome III 1.2 :
+ * le boost achète de la visibilité sur une annonce déjà en ligne).
  */
 class ListingPolicy
 {
@@ -37,9 +27,51 @@ class ListingPolicy
         };
     }
 
+    public function view(?User $user, Listing $listing): bool
+    {
+        if ($listing->status === ListingStatus::Published) {
+            return true;
+        }
+
+        return $user !== null && $user->id === $listing->owner_id;
+    }
+
+    public function update(User $user, Listing $listing): bool
+    {
+        if ($listing->status === ListingStatus::Archived) {
+            return false;
+        }
+
+        return $user->id === $listing->owner_id;
+    }
+
+    public function submit(User $user, Listing $listing): bool
+    {
+        return $user->id === $listing->owner_id;
+    }
+
+    public function inspect(User $user): bool
+    {
+        return $user->role === 'admin';
+    }
+
+    public function boost(User $user, Listing $listing): bool
+    {
+        return $user->id === $listing->owner_id && $listing->status === ListingStatus::Published;
+    }
+
     private function ownerCanCreate(User $user): bool
     {
-        return Listing::where('owner_id', $user->id)->count() < self::FREE_TIER_LISTING_LIMIT;
+        $activeStatuses = array_map(
+            static fn (ListingStatus $status): string => $status->value,
+            ListingStatus::countsTowardFreeQuota(),
+        );
+
+        $activeCount = Listing::where('owner_id', $user->id)
+            ->whereIn('status', $activeStatuses)
+            ->count();
+
+        return $activeCount < self::FREE_TIER_LISTING_LIMIT;
     }
 
     private function agentCanCreate(User $user): bool
