@@ -106,7 +106,9 @@ return [
                     'status',
                     'price',
                     'surface_m2',
+                    'published_at_ts',
                     'is_boosted',
+                    '__soft_deleted',
                     '_geo',
                 ],
                 'sortableAttributes' => [

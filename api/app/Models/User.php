@@ -179,4 +179,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(Review::class, 'reviewee_id');
     }
+
+    public function routeNotificationForSms(): ?string
+    {
+        return $this->phone;
+    }
 }

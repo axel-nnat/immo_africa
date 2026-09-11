@@ -9,6 +9,10 @@ use Tests\Support\WaitsForMeilisearchIndexing;
 uses(RefreshDatabase::class, WaitsForMeilisearchIndexing::class);
 
 beforeEach(function () {
+    $this->flushSearchIndexAndWait();
+});
+
+beforeEach(function () {
     config(['scout.queue' => false]);
 
     try {

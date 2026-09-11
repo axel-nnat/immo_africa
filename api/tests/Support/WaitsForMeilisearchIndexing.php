@@ -35,6 +35,11 @@ trait WaitsForMeilisearchIndexing
         return false;
     }
 
+    protected function searchHitCount(array $raw): int
+    {
+        return (int) ($raw['totalHits'] ?? $raw['estimatedTotalHits'] ?? 0);
+    }
+
     /**
      * Raccourci le plus utilisé dans les tests de ce lot : attendre que
      * l'index contienne au moins $min annonces publiées, avant
@@ -45,9 +50,19 @@ trait WaitsForMeilisearchIndexing
     protected function waitUntilPublishedAtLeast(int $min, int $timeoutMs = 3000): bool
     {
         return $this->waitUntilSearchable(
-            fn () => (\App\Models\Listing::search('')
-                ->options(['filter' => 'status = "published"'])
-                ->raw()['totalHits'] ?? 0) >= $min,
+            fn () => $this->searchHitCount(\App\Models\Listing::search('')
+                ->where('status', 'published')
+                ->raw()) >= $min,
+            $timeoutMs,
+        );
+    }
+
+    protected function flushSearchIndexAndWait(int $timeoutMs = 3000): bool
+    {
+        \App\Models\Listing::removeAllFromSearch();
+
+        return $this->waitUntilSearchable(
+            fn () => $this->searchHitCount(\App\Models\Listing::search('')->raw()) === 0,
             $timeoutMs,
         );
     }

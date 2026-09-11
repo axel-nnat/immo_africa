@@ -9,10 +9,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Scout\Searchable;
 
 class Listing extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, Searchable;
 
     protected $fillable = [
         'owner_id', 'usage_class', 'property_type', 'price_period', 'title', 'description',
@@ -76,5 +77,70 @@ class Listing extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', ListingStatus::Published);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Recherche (Étape 3, Lot 3A — Tome III 1.3)
+    |--------------------------------------------------------------------------
+    */
+
+    /**
+     * Nom de l'index Meilisearch. Le préfixe éventuel de SCOUT_PREFIX
+     * s'applique automatiquement par-dessus ce nom — pas besoin de le
+     * répéter ici.
+     */
+    public function searchableAs(): string
+    {
+        return config('scout.prefix').'listings';
+    }
+
+    /**
+     * Seule une annonce publiée entre dans l'index public. Défense en
+     * profondeur : ListingSearchService filtre aussi explicitement sur
+     * status="published" à chaque requête (docs/decisions/0021) — ne
+     * jamais compter sur ce seul verrou si l'un des deux mécanismes est
+     * un jour modifié sans l'autre.
+     */
+    public function shouldBeSearchable(): bool
+    {
+        return $this->status === ListingStatus::Published;
+    }
+
+    /**
+     * Champs exposés à Meilisearch. Volontairement plus large que
+     * ListingSearchResource (qui allège la réponse HTTP) : l'index sert
+     * à la fois la recherche plein texte (title/description/...), les
+     * filtres structurés (usage_class, price, amenities...) et le tri
+     * (published_at_ts, _geo).
+     *
+     * risk_score n'y figure jamais : signal de modération interne
+     * (Lot 2D), jamais destiné au public.
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'usage_class' => $this->usage_class?->value,
+            'property_type' => $this->property_type,
+            'price_period' => $this->price_period?->value,
+            'title' => $this->title,
+            'description' => $this->description,
+            'price' => $this->price === null ? null : (float) $this->price,
+            'charges' => $this->charges === null ? null : (float) $this->charges,
+            'surface_m2' => $this->surface_m2 === null ? null : (float) $this->surface_m2,
+            'city' => $this->city,
+            'neighborhood' => $this->neighborhood,
+            'landmark' => $this->landmark,
+            'amenities' => $this->amenities ?? [],
+            'photo_urls' => $this->photo_urls ?? [],
+            'indice_immoafrica' => $this->indice_immoafrica === null ? null : (float) $this->indice_immoafrica,
+            'is_boosted' => $this->boosted_until !== null && $this->boosted_until->isFuture(),
+            'status' => $this->status?->value,
+            'published_at_ts' => $this->published_at?->timestamp,
+            '_geo' => ($this->lat !== null && $this->lng !== null)
+                ? ['lat' => (float) $this->lat, 'lng' => (float) $this->lng]
+                : null,
+        ];
     }
 }

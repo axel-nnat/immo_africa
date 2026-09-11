@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\CheckSavedSearches;
 use App\Jobs\ExpireBoostOrders;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -10,3 +11,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::job(new ExpireBoostOrders)->everyFifteenMinutes();
+Schedule::command(CheckSavedSearches::class)->daily();

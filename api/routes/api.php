@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\ListingController;
 use App\Http\Controllers\Api\V1\ListingInspectionController;
 use App\Http\Controllers\Api\V1\ListingMediaController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\SavedSearchController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Http\Request;
@@ -61,6 +62,11 @@ Route::prefix('v1')->group(function () {
         Route::post('/listings/{listing}/inspection', [ListingInspectionController::class, 'store']);
         Route::post('/listings/{listing}/boost', [BoostOrderController::class, 'store']);
         Route::get('/boost-orders/{boostOrder}', [BoostOrderController::class, 'show']);
+
+        Route::get('/saved-searches', [SavedSearchController::class, 'index']);
+        Route::post('/saved-searches', [SavedSearchController::class, 'store']);
+        Route::put('/saved-searches/{savedSearch}', [SavedSearchController::class, 'update']);
+        Route::delete('/saved-searches/{savedSearch}', [SavedSearchController::class, 'destroy']);
     });
 
     // Publique — hors du groupe auth:sanctum, volontairement (Tome III 2.1,

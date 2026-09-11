@@ -10,6 +10,10 @@ use Tests\Support\WaitsForMeilisearchIndexing;
 
 uses(RefreshDatabase::class, WaitsForMeilisearchIndexing::class);
 
+beforeEach(function () {
+    $this->flushSearchIndexAndWait();
+});
+
 /**
  * Skippe proprement (au lieu de planter avec une erreur de connexion peu
  * lisible) si aucun Meilisearch local n'écoute — au même titre que MySQL
