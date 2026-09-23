@@ -48,20 +48,8 @@ cd web && npm install && npm run dev
 cd mobile && npm install && npx expo start
 ```
 
-## Le rituel de continuité entre sessions (mode gratuit)
 
-Une nouvelle discussion Claude, même dans le même Projet, ne « voit » pas le code déjà recopié dans
-votre dépôt local. Ce dépôt est organisé pour limiter la casse à chaque coupure de session :
 
-1. **`docs/sessions/`** garde une trace lisible, sur votre disque, de chaque session passée —
-   indépendamment de l'historique de conversation Claude. Chaque fichier contient exactement le
-   bloc `### Résumé de session à conserver` produit en fin de session.
-2. **`docs/decisions/`** évite de re-justifier à chaque nouvelle session les choix déjà tranchés
-   (nommage, structure d'une table, niveau PHPStan, versions de framework...) — une nouvelle session
-   peut les relire avant de proposer quoi que ce soit qui les contredirait.
-3. **Au début d'une nouvelle session**, collez le contenu du dernier fichier de `docs/sessions/`
-   dans le prompt de reprise (Section F du document maître). Voir
-   `docs/sessions/etape-00-session02-20260816.md` pour l'exemple le plus récent.
 
 ## Où en est le projet
 
