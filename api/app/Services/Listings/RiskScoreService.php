@@ -57,6 +57,32 @@ class RiskScoreService
         return min($score, 100);
     }
 
+    /**
+     * @return list<array{code: string, label_fr: string, points: int}>
+     */
+    public function explain(Listing $listing): array
+    {
+        $flags = [];
+
+        if (blank($listing->description) || mb_strlen((string) $listing->description) < 20) {
+            $flags[] = ['code' => 'short_description', 'label_fr' => 'Description trop courte ou absente', 'points' => 15];
+        }
+
+        if (count($listing->photo_urls ?? []) < 3) {
+            $flags[] = ['code' => 'few_photos', 'label_fr' => 'Moins de trois photos', 'points' => 25];
+        }
+
+        if (empty($listing->amenities)) {
+            $flags[] = ['code' => 'no_amenities', 'label_fr' => 'Aucun équipement renseigné', 'points' => 10];
+        }
+
+        if ($this->priceIsOutlier($listing)) {
+            $flags[] = ['code' => 'price_outlier', 'label_fr' => 'Prix inhabituel par rapport aux annonces comparables', 'points' => 30];
+        }
+
+        return $flags;
+    }
+
     private function priceIsOutlier(Listing $listing): bool
     {
         $median = $this->medianComparablePrice($listing);

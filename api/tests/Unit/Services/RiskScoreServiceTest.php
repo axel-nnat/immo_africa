@@ -146,3 +146,38 @@ it('cumule correctement plusieurs facteurs à la fois', function () {
 
     expect(scoreOf($listing))->toBe(50);
 });
+
+it('explique le score avec les mêmes poids que calculate', function () {
+    Listing::factory()->count(5)->create([
+        'usage_class' => 'residential',
+        'property_type' => 'apartment',
+        'price_period' => 'month',
+        'status' => 'published',
+        'city' => 'Douala',
+        'neighborhood' => 'Bonamoussadi',
+        'price' => 100000,
+    ]);
+
+    $listing = Listing::factory()->create([
+        'usage_class' => 'residential',
+        'property_type' => 'apartment',
+        'price_period' => 'month',
+        'status' => 'published',
+        'city' => 'Douala',
+        'neighborhood' => 'Bonamoussadi',
+        'price' => 500000,
+        'description' => null,
+        'amenities' => [],
+        'photo_urls' => [],
+    ]);
+    $service = app(RiskScoreService::class);
+    $flags = $service->explain($listing);
+
+    expect(array_column($flags, 'code'))->toBe([
+        'short_description',
+        'few_photos',
+        'no_amenities',
+        'price_outlier',
+    ])->and(array_column($flags, 'points'))->toBe([15, 25, 10, 30])
+        ->and(array_sum(array_column($flags, 'points')))->toBe($service->calculate($listing));
+});
