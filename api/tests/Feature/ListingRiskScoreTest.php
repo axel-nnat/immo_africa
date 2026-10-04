@@ -19,7 +19,7 @@ it('submit() calcule et persiste le score de risque sur l\'annonce', function ()
     $response = $this->postJson("/api/v1/listings/{$listing->id}/submit");
 
     $response->assertOk();
-    $response->assertJsonPath('data.risk_score', 50);
+    $response->assertJsonMissingPath('data.risk_score');
     expect($listing->fresh()->risk_score)->toBe(50);
 });
 

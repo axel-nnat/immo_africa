@@ -33,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(191);
+        RateLimiter::for('moderation-write', function (Request $request) {
+            return Limit::perMinute(20)->by($request->user()?->id ?: $request->ip());
+        });
         // Limiteur général API : 60 req/min par utilisateur authentifié,
         // sinon par IP. Appliqué au groupe de middleware "api" par défaut.
         RateLimiter::for('api', function (Request $request) {

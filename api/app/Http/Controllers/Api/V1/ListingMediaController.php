@@ -10,6 +10,7 @@ use App\Http\Responses\ApiResponse;
 use App\Jobs\ProcessListingPhoto;
 use App\Jobs\UploadListingVideo;
 use App\Models\Listing;
+use App\Services\Listings\ListingModerationService;
 use App\Services\Security\AntivirusScannerContract;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
@@ -36,6 +37,7 @@ class ListingMediaController extends Controller
 
     public function __construct(
         private readonly AntivirusScannerContract $antivirusScanner,
+        private readonly ListingModerationService $moderation,
     ) {}
 
     public function storePhotos(StoreListingPhotoRequest $request, Listing $listing): JsonResponse
@@ -91,9 +93,12 @@ class ListingMediaController extends Controller
         // file : un job Redis quasi instantané qui ne trouverait pas
         // encore son entrée perdrait silencieusement sa mise à jour
         // (ProcessListingPhoto::updatePhotoEntry()).
-        $listing->update([
-            'photo_urls' => [...($listing->photo_urls ?? []), ...$pendingEntries],
-        ]);
+        try {
+            $listing = $this->moderation->appendPhotos($listing, $pendingEntries);
+        } catch (\Throwable $exception) {
+            $disk->delete(array_column($pendingEntries, 'original_key'));
+            throw $exception;
+        }
 
         foreach ($pendingEntries as $entry) {
             ProcessListingPhoto::dispatch($listing->id, $entry['id'], $entry['original_key']);
@@ -120,6 +125,7 @@ class ListingMediaController extends Controller
 
         $targetKey = "listings/{$listing->id}/video.".$file->extension();
 
+        $listing = $this->moderation->markVideoUploadPending($listing);
         UploadListingVideo::dispatch($listing->id, $tempPath, $targetKey);
 
         return ApiResponse::success(new ListingResource($listing->fresh()), 'Vidéo reçue, envoi en cours.', 202);

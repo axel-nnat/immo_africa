@@ -13,7 +13,7 @@ class ListingResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        return [
+        $resource = [
             'id' => $this->id,
             'owner_id' => $this->owner_id,
 
@@ -44,7 +44,6 @@ class ListingResource extends JsonResource
             // Caches recalculés par des services dédiés (Lot 2C / 2D) —
             // null tant que ces lots ne sont pas branchés.
             'indice_immoafrica' => $this->indice_immoafrica,
-            'risk_score' => $this->risk_score,
             'boosted_until' => $this->boosted_until,
 
             'published_at' => $this->published_at,
@@ -52,5 +51,27 @@ class ListingResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
+
+        $viewer = $request->user('sanctum');
+        if ($viewer !== null && $viewer->can('access-admin')) {
+            return [
+                ...$resource,
+                'risk_score' => $this->risk_score,
+                'moderation_submitted_at' => $this->moderation_submitted_at?->toIso8601String(),
+                'moderation_decided_at' => $this->moderation_decided_at?->toIso8601String(),
+                'moderation_reason_code' => $this->moderation_reason_code,
+                'moderation_message' => $this->moderation_message,
+            ];
+        }
+
+        if ((int) $viewer?->getKey() === (int) $this->owner_id) {
+            return [
+                ...$resource,
+                'moderation_reason_code' => $this->moderation_reason_code,
+                'moderation_message' => $this->moderation_message,
+            ];
+        }
+
+        return $resource;
     }
 }

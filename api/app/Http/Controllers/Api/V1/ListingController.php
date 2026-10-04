@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\ListingStatus;
+use App\Exceptions\ListingModerationConflict;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreListingRequest;
 use App\Http\Requests\UpdateListingRequest;
 use App\Http\Resources\ListingResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Listing;
-use App\Services\Listings\RiskScoreService;
+use App\Services\Listings\ListingModerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -23,9 +24,7 @@ use Illuminate\Http\Request;
  */
 class ListingController extends Controller
 {
-    public function __construct(
-        private readonly RiskScoreService $riskScoreService,
-    ) {}
+    public function __construct(private readonly ListingModerationService $moderation) {}
 
     public function store(StoreListingRequest $request): JsonResponse
     {
@@ -52,9 +51,9 @@ class ListingController extends Controller
 
     public function update(UpdateListingRequest $request, Listing $listing): JsonResponse
     {
-        $listing->update($request->validated());
+        $listing = $this->moderation->updateOwnerContent($listing, $request->validated());
 
-        return ApiResponse::success(new ListingResource($listing->fresh()), 'Annonce mise à jour.');
+        return ApiResponse::success(new ListingResource($listing), 'Annonce mise à jour.');
     }
 
     public function indexMine(Request $request): JsonResponse
@@ -75,20 +74,15 @@ class ListingController extends Controller
             return ApiResponse::error('Action non autorisée.', status: 403);
         }
 
-        if (! in_array($listing->status, [ListingStatus::Draft, ListingStatus::Rejected], true)) {
+        try {
+            $updated = $this->moderation->submit($listing);
+        } catch (ListingModerationConflict $exception) {
             return ApiResponse::error(
-                'Seule une annonce en brouillon ou rejetée peut être soumise à modération.',
+                $exception->getMessage(),
                 status: 409,
             );
         }
 
-        $riskScore = $this->riskScoreService->calculate($listing);
-
-        $listing->forceFill([
-            'status' => ListingStatus::PendingModeration,
-            'risk_score' => $riskScore,
-        ])->save();
-
-        return ApiResponse::success(new ListingResource($listing->fresh()), 'Annonce envoyée en modération.');
+        return ApiResponse::success(new ListingResource($updated), 'Annonce envoyée en modération.');
     }
 }

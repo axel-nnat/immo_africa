@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\CniReviewController;
+use App\Http\Controllers\Api\V1\Admin\ListingModerationController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BoostOrderController;
 use App\Http\Controllers\Api\V1\ConversationController;
@@ -56,7 +57,17 @@ Route::prefix('v1')->group(function () {
     // Défense en profondeur avec AdminCniReviewRequest::authorize().
         Route::middleware('can:access-admin')->prefix('admin')->group(function () {
             Route::post('/users/{user}/cni-review', [CniReviewController::class, 'review']);
-    });
+        });
+        Route::prefix('admin/moderation')->group(function () {
+            Route::get('/listings', [ListingModerationController::class, 'index']);
+            Route::get('/listings/{listing}', [ListingModerationController::class, 'show']);
+            Route::post('/listings/{listing}/approve', [ListingModerationController::class, 'approve'])
+                ->middleware('throttle:moderation-write');
+            Route::post('/listings/{listing}/reject', [ListingModerationController::class, 'reject'])
+                ->middleware('throttle:moderation-write');
+            Route::post('/listings/{listing}/request-correction', [ListingModerationController::class, 'requestCorrection'])
+                ->middleware('throttle:moderation-write');
+        });
 
         // Étape 2, Lot 2A — Annonces (Tome III 5.2)
         Route::post('/listings', [ListingController::class, 'store']);

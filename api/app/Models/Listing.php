@@ -5,21 +5,38 @@ namespace App\Models;
 use App\Enums\ListingStatus;
 use App\Enums\PricePeriod;
 use App\Enums\UsageClass;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Laravel\Scout\Searchable;
 
+/**
+ * @property int $owner_id
+ * @property int $price
+ * @property-read User $owner
+ * @property Carbon|null $moderation_submitted_at
+ * @property Carbon|null $moderation_decided_at
+ * @property string|null $moderation_reason_code
+ * @property string|null $moderation_message
+ * @property Carbon|null $sla_warning_sent_at
+ * @property Carbon|null $sla_breach_sent_at
+ * @property string|null $video_processing_status
+ */
 class Listing extends Model
 {
-    use HasFactory, SoftDeletes, Searchable;
+    use HasFactory, Searchable, SoftDeletes;
 
     protected $fillable = [
         'owner_id', 'usage_class', 'property_type', 'price_period', 'title', 'description',
         'price', 'charges', 'deposit_amount', 'surface_m2', 'city', 'neighborhood', 'landmark',
         'lat', 'lng', 'amenities', 'photo_urls', 'video_url', 'status',
         'risk_score', 'boosted_until', // Lot 2D
+        'moderation_submitted_at', 'moderation_decided_at',
+        'moderation_reason_code', 'moderation_message', 'video_processing_status',
+        'sla_warning_sent_at', 'sla_breach_sent_at',
     ];
 
     protected $casts = [
@@ -39,12 +56,16 @@ class Listing extends Model
         'published_at' => 'datetime',
         'expires_at' => 'datetime',
         'boosted_until' => 'datetime',
+        'moderation_submitted_at' => 'datetime',
+        'moderation_decided_at' => 'datetime',
+        'sla_warning_sent_at' => 'datetime',
+        'sla_breach_sent_at' => 'datetime',
     ];
 
     // La dépendance usage_class -> property_type est tranchée :
     // App\Enums\PropertyType::allowedFor() + docs/decisions/0014.
 
-    public function owner()
+    public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
     }

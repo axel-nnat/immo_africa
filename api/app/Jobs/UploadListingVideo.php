@@ -8,7 +8,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 /**
  * Transfère la vidéo courte d'une annonce vers R2. Pas de réencodage
@@ -34,15 +37,37 @@ class UploadListingVideo implements ShouldQueue
         $local = Storage::disk('local');
 
         if (! $local->exists($this->tempPath)) {
+            $this->markFailed();
+
             return;
         }
 
         $disk = Storage::disk('r2');
-        $disk->put($this->targetKey, $local->get($this->tempPath));
-        $local->delete($this->tempPath);
+        if (! $disk->put($this->targetKey, $local->get($this->tempPath))) {
+            throw new RuntimeException('Unable to store listing video on the media disk.');
+        }
 
-        Listing::whereKey($this->listingId)->update([
-            'video_url' => $disk->url($this->targetKey),
-        ]);
+        DB::transaction(function () use ($disk): void {
+            $listing = Listing::query()->lockForUpdate()->findOrFail($this->listingId);
+            $listing->forceFill([
+                'video_url' => $disk->url($this->targetKey),
+                'video_processing_status' => 'processed',
+            ])->save();
+        });
+
+        $local->delete($this->tempPath);
+    }
+
+    public function failed(Throwable $exception): void
+    {
+        $this->markFailed();
+    }
+
+    private function markFailed(): void
+    {
+        DB::transaction(function (): void {
+            $listing = Listing::query()->lockForUpdate()->findOrFail($this->listingId);
+            $listing->forceFill(['video_processing_status' => 'failed'])->save();
+        });
     }
 }

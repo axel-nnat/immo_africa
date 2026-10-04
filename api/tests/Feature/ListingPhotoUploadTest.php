@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ListingStatus;
 use App\Jobs\ProcessListingPhoto;
 use App\Jobs\UploadListingVideo;
 use App\Models\Listing;
@@ -59,6 +60,8 @@ it('accepte l\'upload de plusieurs photos et crée des entrées en attente', fun
     $response->assertJsonPath('success', true);
 
     $listing->refresh();
+    expect($listing->status)->toBe(ListingStatus::PendingModeration)
+        ->and($listing->moderation_submitted_at)->not->toBeNull();
     expect($listing->photo_urls)->toHaveCount(2);
     expect($listing->photo_urls[0]['status'])->toBe('pending');
     expect($listing->photo_urls[0]['thumbnail_url'])->toBeNull();
@@ -147,6 +150,7 @@ it('traite une photo en job et génère les 3 variantes sur le disk r2', functio
     Storage::disk('r2')->put($originalKey, $bytes);
 
     $listing->update([
+        'status' => ListingStatus::PendingModeration,
         'photo_urls' => [[
             'id' => $photoId,
             'order' => 0,
@@ -165,6 +169,7 @@ it('traite une photo en job et génère les 3 variantes sur le disk r2', functio
     expect($entry['thumbnail_url'])->not->toBeNull();
     expect($entry['medium_url'])->not->toBeNull();
     expect($entry['large_url'])->not->toBeNull();
+    expect($listing->fresh()->status)->toBe(ListingStatus::PendingModeration);
 
     Storage::disk('r2')->assertExists("listings/{$listing->id}/photos/{$photoId}/thumbnail.jpg");
     Storage::disk('r2')->assertExists("listings/{$listing->id}/photos/{$photoId}/medium.jpg");
@@ -242,6 +247,8 @@ it('accepte l\'upload vidéo et met en file le transfert vers r2', function () {
     ]);
 
     $response->assertStatus(202);
+    expect($listing->fresh()->status)->toBe(ListingStatus::PendingModeration)
+        ->and($listing->fresh()->moderation_submitted_at)->not->toBeNull();
     Queue::assertPushed(UploadListingVideo::class, 1);
 });
 
@@ -269,4 +276,34 @@ it('refuse une vidéo détectée comme infectée par l\'antivirus (mock)', funct
 
     $response->assertStatus(422);
     Queue::assertNotPushed(UploadListingVideo::class);
+});
+
+it('ne change pas le statut de modération lorsqu’un job vidéo se termine', function (): void {
+    Storage::fake('local');
+    Storage::fake('r2');
+    $listing = Listing::factory()->create([
+        'status' => ListingStatus::PendingModeration,
+        'video_processing_status' => 'pending',
+    ]);
+    $tempPath = 'tmp/listing-videos/completed.mp4';
+    Storage::disk('local')->put($tempPath, 'video-bytes');
+
+    (new UploadListingVideo($listing->id, $tempPath, "listings/{$listing->id}/video.mp4"))->handle();
+
+    expect($listing->fresh()->status)->toBe(ListingStatus::PendingModeration)
+        ->and($listing->fresh()->video_processing_status)->toBe('processed');
+});
+
+it('marque une vidéo en échec si son fichier temporaire a disparu', function (): void {
+    Storage::fake('local');
+    Storage::fake('r2');
+    $listing = Listing::factory()->create([
+        'status' => ListingStatus::PendingModeration,
+        'video_processing_status' => 'pending',
+    ]);
+
+    (new UploadListingVideo($listing->id, 'tmp/listing-videos/missing.mp4', "listings/{$listing->id}/video.mp4"))->handle();
+
+    expect($listing->fresh()->status)->toBe(ListingStatus::PendingModeration)
+        ->and($listing->fresh()->video_processing_status)->toBe('failed');
 });
