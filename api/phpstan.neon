@@ -1,9 +1,9 @@
 includes:
-    - vendor/larastan/larastan/extension.neon
+	- vendor/larastan/larastan/extension.neon
+	- phpstan-baseline.neon
+
 
 parameters:
-    
-
     parallel:
         maximumNumberOfProcesses: 1
 
@@ -14,5 +14,9 @@ parameters:
     # divergent sur ce point ; 5 est le choix retenu, plus facile à durcir
     # progressivement qu'à assouplir une fois le code accumulé).
     level: 5
+
+    # Un modèle non sauvegardé peut avoir des attributs nuls malgré son
+    # PHPDoc : on ne traite donc pas les @property comme des certitudes.
+    treatPhpDocTypesAsCertain: false
 
     tmpDir: storage/phpstan

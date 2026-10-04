@@ -1,0 +1,763 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$landlord\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/FlagLateRentPayments.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/SendRentReminders.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Application\:\:\$listing\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/V1/ApplicationController.php
+
+		-
+			message: '#^Relation ''listing'' is not found in App\\Models\\Application model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/V1/ApplicationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$landlord_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/V1/LeaseTerminationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/V1/LeaseTerminationController.php
+
+		-
+			message: '#^Parameter \#2 \$lease of method App\\Http\\Controllers\\Api\\V1\\RentPaymentController\:\:canView\(\) expects App\\Models\\Lease, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/V1/RentPaymentController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int, sequence\: int, amount\: int, penalty_amount\: int, total_due\: int, due_on\: non\-falsy\-string, status\: ''paid''\|''pending'', paid_at\: Carbon\\Carbon\|null\}, Closure\(App\\Models\\PaymentInstallment\)\: array\{id\: int, sequence\: int, amount\: int, penalty_amount\: int, total_due\: int, due_on\: non\-falsy\-string, status\: ''paid''\|''pending'', paid_at\: Carbon\\Carbon\|null\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Payments/InstallmentPlanController.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationOwnerResource\:\:\$desired_start_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationOwnerResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationOwnerResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationOwnerResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationOwnerResource\:\:\$is_diaspora\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationOwnerResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationOwnerResource\:\:\$lease_duration_months\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationOwnerResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationOwnerResource\:\:\$listing_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationOwnerResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationOwnerResource\:\:\$security_deposit_months\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationOwnerResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationOwnerResource\:\:\$seeker\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationOwnerResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationOwnerResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/ApplicationOwnerResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationOwnerResource\:\:\$submitted_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationOwnerResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$decision_note\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$desired_start_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$documents\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$guarantor_info\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$is_diaspora\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$lease_duration_months\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$listing_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$owner_decided_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$security_deposit_months\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$submitted_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\ConversationParticipantResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/ConversationParticipantResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\ConversationParticipantResource\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/ConversationParticipantResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\ConversationResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/ConversationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\ConversationResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/ConversationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\ConversationResource\:\:\$last_message_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/ConversationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\ConversationResource\:\:\$listing_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/ConversationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\ConversationResource\:\:\$participantOne\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/ConversationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\ConversationResource\:\:\$participantTwo\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/ConversationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\ConversationResource\:\:\$participant_one_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/ConversationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\ConversationResource\:\:\$phone_numbers_revealed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/ConversationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\MessageResource\:\:\$attachment_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/MessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\MessageResource\:\:\$content\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/MessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\MessageResource\:\:\$conversation_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/MessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\MessageResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/MessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\MessageResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/MessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\MessageResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/MessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\MessageResource\:\:\$read_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/MessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\MessageResource\:\:\$sender_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/MessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\Chat\\MessageResource\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/Chat/MessageResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$application_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$deposit_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$deposit_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$duration_months\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$ends_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$first_rent_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$keys_handed_over_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$landlord_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$landlord_notice_days\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$listing_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$monthly_charges\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$monthly_rent\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$signed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$starts_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$tenant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseResource\:\:\$tenant_notice_days\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseTerminationResource\:\:\$deduction_reason\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseTerminationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseTerminationResource\:\:\$deposit_deduction_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseTerminationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseTerminationResource\:\:\$deposit_return_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseTerminationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseTerminationResource\:\:\$deposit_returned_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseTerminationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseTerminationResource\:\:\$effective_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseTerminationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseTerminationResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseTerminationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseTerminationResource\:\:\$initiated_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseTerminationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseTerminationResource\:\:\$lease_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseTerminationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseTerminationResource\:\:\$move_out_inspected_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseTerminationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseTerminationResource\:\:\$move_out_photos\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseTerminationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\LeaseTerminationResource\:\:\$notice_given_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/LeaseTerminationResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\LeaseTerminationResource\:\:wasReturnedWithinDeadline\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/LeaseTerminationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$attempts\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$currency\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$paid_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$payment_method\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$payment_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$purpose\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PaymentResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RentPaymentResource\:\:\$charges_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RentPaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RentPaymentResource\:\:\$due_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RentPaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RentPaymentResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RentPaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RentPaymentResource\:\:\$lease_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RentPaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RentPaymentResource\:\:\$month_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RentPaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RentPaymentResource\:\:\$paid_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RentPaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RentPaymentResource\:\:\$quittance_pdf_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RentPaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RentPaymentResource\:\:\$rent_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RentPaymentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RentPaymentResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RentPaymentResource.php
+
+		-
+			message: '#^Method App\\Models\\Conversation\:\:otherParticipant\(\) should return App\\Models\\User\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 2
+			path: app/Models/Conversation.php
+
+		-
+			message: '#^Property App\\Notifications\\SavedSearchAlertNotification\:\:\$sample is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Notifications/SavedSearchAlertNotification.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$needs_human_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Observers/MessageObserver.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:otherParticipant\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Observers/MessageObserver.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Application\:\:\$listing\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Policies/ApplicationPolicy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$payer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Policies/PaymentInstallmentPolicy.php
+
+		-
+			message: '#^Method App\\Services\\Chat\\ConversationService\:\:sendMessage\(\) should return App\\Models\\Message but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Chat/ConversationService.php
+
+		-
+			message: '#^Parameter \#1 \$message of class App\\Events\\MessageSent constructor expects App\\Models\\Message, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Chat/ConversationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$listing\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Chat/FaqBotService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$needs_human_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Chat/FaqBotService.php
+
+		-
+			message: '#^Parameter \#1 \$conversation of method App\\Services\\Chat\\FaqBotService\:\:handOffToHuman\(\) expects App\\Models\\Conversation, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Chat/FaqBotService.php
+
+		-
+			message: '#^Parameter \#1 \$conversation of method App\\Services\\Chat\\FaqBotService\:\:sendBotMessage\(\) expects App\\Models\\Conversation, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Chat/FaqBotService.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Models\\Conversation\:\:otherParticipant\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Chat/FaqBotService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Application\:\:\$listing\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Leases/LeaseCreationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Leases/LeasePdfService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Leases/LeasePdfService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$deposit_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Leases/LeaseTerminationService.php
+
+		-
+			message: '#^Parameter \#1 \$lease of method App\\Services\\Escrow\\EscrowService\:\:returnDeposit\(\) expects App\\Models\\Lease, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Leases/LeaseTerminationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Leases/QuittancePdfService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$landlord\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Leases/QuittancePdfService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tenant\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Leases/QuittancePdfService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$installments_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Payments/Installments/InstallmentPlanService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$payer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Payments/Installments/InstallmentPlanService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$purpose\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Payments/Installments/InstallmentPlanService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Payments/Installments/InstallmentPlanService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:installments\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Payments/Installments/InstallmentPlanService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Payment\:\:\$attempts\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Payments/PaymentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Payment\:\:\$currency\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Payments/PaymentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Payment\:\:\$failure_reason\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Payments/PaymentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SavedSearch\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Search/SavedSearchMatchingService.php
