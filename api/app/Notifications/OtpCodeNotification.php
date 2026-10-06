@@ -3,6 +3,8 @@
 namespace App\Notifications;
 
 use App\Notifications\Channels\SmsChannel;
+use App\Notifications\Contracts\CriticalNotification;
+use App\Notifications\Contracts\SmsDuplicateExempt;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -11,7 +13,7 @@ use Illuminate\Notifications\Notification;
  * peut ne pas encore exister (Tome II 1.3, étapes 1-2, avant la création
  * du compte à l'étape 3).
  */
-class OtpCodeNotification extends Notification
+class OtpCodeNotification extends Notification implements CriticalNotification, SmsDuplicateExempt
 {
     public function __construct(
         private readonly string $code,

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Enums\ApplicationStatus;
 
 class Application extends Model
 {
@@ -12,6 +13,7 @@ class Application extends Model
     protected $fillable = [
         'listing_id', 'seeker_id', 'status', 'is_diaspora', 'documents',
         'guarantor_info', 'lease_pdf_path', 'lease_signed_at',
+        'desired_start_date', 'lease_duration_months', 'security_deposit_months',
     ];
 
     protected $casts = [
@@ -19,6 +21,7 @@ class Application extends Model
         'documents' => 'array',
         'guarantor_info' => 'array',
         'lease_signed_at' => 'datetime',
+        'status' => ApplicationStatus::class,
     ];
 
     // Machine à états explicite (transitions nommées et testées une par une)

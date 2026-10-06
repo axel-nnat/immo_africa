@@ -17,7 +17,10 @@ use Tests\Support\WaitsForMeilisearchIndexing;
 uses(RefreshDatabase::class, WaitsForMeilisearchIndexing::class);
 
 beforeEach(function () {
-    config(['scout.queue' => false]);
+    config([
+        'scout.driver' => 'meilisearch',
+        'scout.queue' => false,
+    ]);
 
     try {
         Http::timeout(1)->get(config('scout.meilisearch.host').'/health')->throw();

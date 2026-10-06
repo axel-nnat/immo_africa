@@ -9,7 +9,7 @@ class Review extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['reviewer_id', 'reviewee_id', 'reviewable_type', 'reviewable_id', 'rating', 'comment'];
+    protected $fillable = ['booking_id', 'reviewer_id', 'reviewee_id', 'reviewable_type', 'reviewable_id', 'rating', 'comment'];
 
     // Relation polymorphique — voir docs/decisions/0002, point 4.
     public function reviewable()

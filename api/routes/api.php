@@ -2,10 +2,14 @@
 
 use App\Http\Controllers\Api\V1\Admin\CniReviewController;
 use App\Http\Controllers\Api\V1\Admin\ListingModerationController;
+use App\Http\Controllers\Api\V1\ApplicationController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\BoostOrderController;
 use App\Http\Controllers\Api\V1\ConversationController;
+use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\DocumentController;
+use App\Http\Controllers\Api\V1\LeaseTerminationController;
 use App\Http\Controllers\Api\V1\ListingController;
 use App\Http\Controllers\Api\V1\ListingInspectionController;
 use App\Http\Controllers\Api\V1\ListingMediaController;
@@ -22,7 +26,6 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
-
 
 Route::prefix('v1')->group(function () {
     // Endpoint fictif de l'Étape 0 : valide le format de réponse standard et
@@ -47,14 +50,38 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/bookings', [BookingController::class, 'index']);
+        Route::post('/bookings', [BookingController::class, 'store'])->middleware('throttle:bookings-create');
+        Route::post('/bookings/verify-qr', [BookingController::class, 'verifyQr'])->middleware('throttle:bookings-qr-verify');
+        Route::get('/bookings/{booking}', [BookingController::class, 'show']);
+        Route::post('/bookings/{booking}/reviews', [BookingController::class, 'review'])->middleware('throttle:bookings-respond');
+        Route::put('/bookings/{booking}/respond', [BookingController::class, 'respond'])->middleware('throttle:bookings-respond');
+        Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->middleware('throttle:bookings-respond');
+        Route::get('/bookings/{booking}/qr-code', [BookingController::class, 'qrCode']);
+
         Route::get('/users/me', [ProfileController::class, 'show']);
         Route::patch('/users/me', [ProfileController::class, 'update']);
         Route::post('/users/me/documents', [DocumentController::class, 'store']);
-        Route::post('/users/me/device-tokens', [\App\Http\Controllers\Api\V1\DeviceTokenController::class, 'store']);
-        Route::delete('/users/me/device-tokens/{token}', [\App\Http\Controllers\Api\V1\DeviceTokenController::class, 'destroy']);
+        Route::post('/users/me/device-tokens', [DeviceTokenController::class, 'store']);
+        Route::delete('/users/me/device-tokens/{token}', [DeviceTokenController::class, 'destroy']);
 
+        // Étape 5 — Résiliation de bail (Tome II §3.7).
+        Route::post('/leases/{lease}/termination', [LeaseTerminationController::class, 'giveNotice']);
+        Route::post('/lease-terminations/{leaseTermination}/move-out-inspection', [LeaseTerminationController::class, 'recordMoveOutInspection']);
+        Route::post('/lease-terminations/{leaseTermination}/return-deposit', [LeaseTerminationController::class, 'finalizeReturn']);
+        Route::post('/lease-terminations/{leaseTermination}/dispute', [LeaseTerminationController::class, 'dispute']);
 
-    // Défense en profondeur avec AdminCniReviewRequest::authorize().
+        // Étape 2, Lot 2B — Dossiers de candidature (Tome III 5.3)
+        Route::middleware('throttle:applications')->group(function () {
+            Route::get('applications', [ApplicationController::class, 'index']);
+            Route::post('applications', [ApplicationController::class, 'store']);
+            Route::get('applications/{application}', [ApplicationController::class, 'show']);
+            Route::post('applications/{application}/submit', [ApplicationController::class, 'submit']);
+            Route::post('applications/{application}/withdraw', [ApplicationController::class, 'withdraw']);
+            Route::post('applications/{application}/decision', [ApplicationController::class, 'decide']);
+        });
+
+        // Défense en profondeur avec AdminCniReviewRequest::authorize().
         Route::middleware('can:access-admin')->prefix('admin')->group(function () {
             Route::post('/users/{user}/cni-review', [CniReviewController::class, 'review']);
         });
@@ -82,10 +109,16 @@ Route::prefix('v1')->group(function () {
 
         // Étape 4, Lot 4A — Messagerie chiffrée (Décision 0024).
         Route::get('/conversations', [ConversationController::class, 'index']);
-        Route::post('/conversations', [ConversationController::class, 'store']);
         Route::get('/conversations/{conversation}', [ConversationController::class, 'show']);
         Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index']);
-        Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store']);
+
+        Route::middleware('throttle:conversations')->group(function () {
+            Route::post('/conversations', [ConversationController::class, 'store']);
+        });
+
+        Route::middleware('throttle:messages')->group(function () {
+            Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store']);
+        });
 
         Route::get('/saved-searches', [SavedSearchController::class, 'index']);
         Route::post('/saved-searches', [SavedSearchController::class, 'store']);
@@ -98,6 +131,7 @@ Route::prefix('v1')->group(function () {
     // $request->user('sanctum') en interne pour distinguer un visiteur
     // anonyme d'un propriétaire connecté consultant son propre brouillon.
     Route::get('/listings/{listing}', [ListingController::class, 'show']);
+    Route::get('/listings/{listing}/availability', [BookingController::class, 'listingAvailability']);
     Route::get('/listings/{listing}/inspection', [ListingInspectionController::class, 'show']);
 
     // Étape 3, Lot 3A — Recherche (Tome III 1.3). Publique au même titre

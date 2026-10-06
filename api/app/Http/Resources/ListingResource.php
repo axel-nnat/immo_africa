@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Listing;
+use App\Services\Listings\ListingLocationFormatter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,6 +36,11 @@ class ListingResource extends JsonResource
             'city' => $this->city,
             'neighborhood' => $this->neighborhood,
             'landmark' => $this->landmark,
+            'display_location' => app(ListingLocationFormatter::class)->format(
+                $this->landmark,
+                $this->neighborhood,
+                $this->city,
+            ),
             'lat' => $this->lat,
             'lng' => $this->lng,
 

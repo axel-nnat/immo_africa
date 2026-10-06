@@ -1,6 +1,9 @@
 <?php
 
 use App\Console\Commands\CheckSavedSearches;
+use App\Console\Commands\CompleteBookings;
+use App\Console\Commands\ExpireBookings;
+use App\Console\Commands\SendBookingReviewReminders;
 use App\Console\Commands\WatchModerationSla;
 use App\Jobs\ExpireBoostOrders;
 use Illuminate\Foundation\Inspiring;
@@ -12,7 +15,15 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::job(new ExpireBoostOrders)->everyFifteenMinutes();
+Schedule::command(CheckSavedSearches::class)->daily();
+Schedule::command(ExpireBookings::class)->everyFiveMinutes()->withoutOverlapping();
+Schedule::command(CompleteBookings::class)
+    ->dailyAt((string) config('bookings.completion_local_time', '12:00'))
+    ->timezone((string) config('bookings.timezone', 'Africa/Douala'));
+Schedule::command(SendBookingReviewReminders::class)
+    ->dailyAt('13:00')
+    ->timezone((string) config('bookings.timezone', 'Africa/Douala'))
+    ->withoutOverlapping();
 Schedule::command(WatchModerationSla::class)
     ->cron('*/'.(int) config('moderation.watch_interval_minutes', 10).' * * * *')
     ->withoutOverlapping();
-Schedule::command(CheckSavedSearches::class)->daily();

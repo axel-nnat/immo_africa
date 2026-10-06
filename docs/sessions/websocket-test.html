@@ -1,0 +1,109 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>ImmoAfrica — Test WebSocket Reverb</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pusher/8.4.0/pusher.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #1C1B19; }
+  h1 { font-size: 1.2rem; }
+  label { display: block; margin-top: 12px; font-size: 0.85rem; font-weight: 600; }
+  input { width: 100%; padding: 8px; box-sizing: border-box; font-family: monospace; }
+  button { margin-top: 16px; padding: 10px 16px; cursor: pointer; }
+  #status { margin-top: 16px; padding: 10px; border-radius: 6px; font-weight: 600; }
+  .ok { background: #d9f2e6; color: #145C46; }
+  .err { background: #fbe4dc; color: #B5502E; }
+  .pending { background: #eee; color: #555; }
+  #log { margin-top: 16px; border: 1px solid #ECE7DF; border-radius: 8px; padding: 12px; height: 300px; overflow-y: auto; background: #FBF9F6; }
+  .msg { padding: 8px; margin-bottom: 6px; background: #fff; border-radius: 6px; border: 1px solid #ECE7DF; font-size: 0.9rem; }
+  .msg .meta { color: #A9A39A; font-size: 0.75rem; }
+</style>
+</head>
+<body>
+  <h1>Test de livraison temps réel — canal conversation.{id}</h1>
+  <p>Renseigne les valeurs, clique « Se connecter », puis envoie un message via Postman avec l'autre compte : il doit apparaître ci-dessous sans recharger la page.</p>
+
+  <label>Reverb host (ex. 127.0.0.1)</label>
+  <input id="host" value="127.0.0.1">
+  <label>Reverb port (ex. 8080)</label>
+  <input id="port" value="8080">
+  <label>Reverb app key (REVERB_APP_KEY dans .env)</label>
+  <input id="key" value="">
+  <label>URL complète de /broadcasting/auth (ex. http://localhost/immoafricatest/immoafrica/api/public/broadcasting/auth)</label>
+  <input id="authUrl" value="">
+  <label>Jeton Sanctum (Bearer, sans le mot "Bearer")</label>
+  <input id="token" value="">
+  <label>Id de la conversation à écouter</label>
+  <input id="conversationId" value="1">
+
+  <button id="connect">Se connecter</button>
+  <div id="status" class="pending">Non connecté.</div>
+  <div id="log"></div>
+
+<script>
+document.getElementById('connect').addEventListener('click', function () {
+  const host = document.getElementById('host').value.trim();
+  const port = parseInt(document.getElementById('port').value.trim(), 10);
+  const key = document.getElementById('key').value.trim();
+  const authUrl = document.getElementById('authUrl').value.trim();
+  const token = document.getElementById('token').value.trim();
+  const conversationId = document.getElementById('conversationId').value.trim();
+
+  const statusEl = document.getElementById('status');
+  const logEl = document.getElementById('log');
+  statusEl.className = 'pending';
+  statusEl.textContent = 'Connexion en cours...';
+  logEl.innerHTML = '';
+
+  const pusher = new Pusher(key, {
+    wsHost: host,
+    wsPort: port,
+    wssPort: port,
+    forceTLS: false,
+    enabledTransports: ['ws', 'wss'],
+    disableStats: true,
+    cluster: '',
+    channelAuthorization: {
+      endpoint: authUrl,
+      transport: 'ajax',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        Accept: 'application/json',
+      },
+    },
+  });
+
+  pusher.connection.bind('connected', function () {
+    statusEl.className = 'ok';
+    statusEl.textContent = 'Connecté au serveur Reverb.';
+  });
+
+  pusher.connection.bind('error', function (err) {
+    statusEl.className = 'err';
+    statusEl.textContent = 'Erreur de connexion : ' + JSON.stringify(err);
+  });
+
+  const channel = pusher.subscribe('private-conversation.' + conversationId);
+
+  channel.bind('pusher:subscription_succeeded', function () {
+    statusEl.className = 'ok';
+    statusEl.textContent = 'Abonné au canal conversation.' + conversationId + ' — en attente de messages.';
+  });
+
+  channel.bind('pusher:subscription_error', function (err) {
+    statusEl.className = 'err';
+    statusEl.textContent = 'Échec d\'autorisation du canal privé : ' + JSON.stringify(err);
+  });
+
+  channel.bind('message.sent', function (data) {
+    const div = document.createElement('div');
+    div.className = 'msg';
+    const msg = data.message || data;
+    div.innerHTML = '<div class="meta">' + new Date().toLocaleTimeString() + ' — sender_id=' + msg.sender_id + '</div>' +
+      '<div>' + (msg.content || '[' + msg.type + ']') + '</div>';
+    logEl.prepend(div);
+  });
+});
+</script>
+</body>
+</html>

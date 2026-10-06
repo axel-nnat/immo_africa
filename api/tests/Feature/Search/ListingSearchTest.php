@@ -10,27 +10,34 @@ use Tests\Support\WaitsForMeilisearchIndexing;
 
 uses(RefreshDatabase::class, WaitsForMeilisearchIndexing::class);
 
-beforeEach(function () {
-    $this->flushSearchIndexAndWait();
-});
-
 /**
  * Skippe proprement (au lieu de planter avec une erreur de connexion peu
  * lisible) si aucun Meilisearch local n'écoute — au même titre que MySQL
  * via WAMP, c'est une dépendance externe requise pour cette suite,
  * documentée dans docs/decisions/0021 et le résumé de session.
+ *
+ * Important : la config Scout doit être appliquée AVANT le flush de
+ * l'index, sinon flushSearchIndexAndWait() s'exécute avec
+ * scout.driver=null (valeur remise par TestCase::setUp() avant chaque
+ * test) et ne vide jamais réellement Meilisearch — c'était la cause du
+ * flake observé en suite complète (index pollué par les tests précédents).
  */
 beforeEach(function () {
-    config(['scout.queue' => false]);
+    config([
+        'scout.driver' => 'meilisearch',
+        'scout.queue' => false,
+    ]);
 
     try {
         Http::timeout(1)->get(config('scout.meilisearch.host').'/health')->throw();
-    } catch (\Throwable) {
+    } catch (Throwable) {
         $this->markTestSkipped(
             'Meilisearch n\'est pas joignable sur '.config('scout.meilisearch.host')
             .' — démarrez le service local avant de lancer ce fichier de test.'
         );
     }
+
+    $this->flushSearchIndexAndWait();
 });
 
 function publishSearchableListing(array $attributes = []): Listing
@@ -49,6 +56,7 @@ it('trouve une annonce malgré une faute de frappe volontaire', function () {
         'title' => 'Bel appartement à Bonamoussadi',
         'city' => 'Douala',
         'neighborhood' => 'Bonamoussadi',
+        'landmark' => 'Face pharmacie du Carrefour',
     ]);
 
     $this->waitUntilPublishedAtLeast(1);
@@ -57,7 +65,10 @@ it('trouve une annonce malgré une faute de frappe volontaire', function () {
     $response = $this->getJson('/api/v1/search?usage_class=residential&q=Bonamousadi');
 
     $response->assertOk();
-    expect(collect($response->json('data.results'))->pluck('id'))->toContain($listing->id);
+    $results = collect($response->json('data.results'));
+    expect($results->pluck('id'))->toContain($listing->id)
+        ->and($results->firstWhere('id', $listing->id)['display_location'])
+        ->toBe('Face pharmacie du Carrefour, Bonamoussadi, Douala');
 });
 
 it('exclut strictement les biens hors classe quand usage_class est fourni', function () {
@@ -97,7 +108,8 @@ it('groupe les résultats par classe quand usage_class est absent (Décision 001
         'property_type' => PropertyType::EventHall->value,
     ]);
 
-    $this->waitUntilPublishedAtLeast(3);
+    expect($this->waitUntilListingIdsIndexed([$residential->id, $business->id, $event->id], 10000))
+        ->toBeTrue('Meilisearch n\'a pas indexé les 3 annonces attendues dans le délai imparti.');
 
     $response = $this->getJson('/api/v1/search');
 
@@ -197,4 +209,26 @@ it('respecte le format JSON standard sur une erreur de validation', function () 
     $response = $this->getJson('/api/v1/search?price_min=abc');
 
     $response->assertStatus(422);
+});
+
+it('n’inclut aucun champ de modération interne dans les résultats de recherche', function (): void {
+    $listing = publishSearchableListing([
+        'risk_score' => 80,
+        'moderation_submitted_at' => now()->subHour(),
+        'moderation_decided_at' => now(),
+        'moderation_reason_code' => 'title_unverifiable',
+        'moderation_message' => 'Message interne de contrôle.',
+    ]);
+    $this->waitUntilPublishedAtLeast(1);
+
+    $response = $this->getJson('/api/v1/search?q='.urlencode((string) $listing->title))->assertOk();
+    $serialized = json_encode($response->json(), JSON_THROW_ON_ERROR);
+
+    expect($serialized)->not->toContain(
+        'risk_score',
+        'moderation_submitted_at',
+        'moderation_decided_at',
+        'moderation_reason_code',
+        'moderation_message',
+    );
 });

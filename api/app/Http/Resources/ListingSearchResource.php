@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\PricePeriod;
 use App\Enums\UsageClass;
+use App\Services\Listings\ListingLocationFormatter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -37,6 +38,11 @@ class ListingSearchResource extends JsonResource
             'city' => $hit['city'],
             'neighborhood' => $hit['neighborhood'],
             'landmark' => $hit['landmark'],
+            'display_location' => app(ListingLocationFormatter::class)->format(
+                $hit['landmark'] ?? null,
+                $hit['neighborhood'] ?? null,
+                $hit['city'] ?? null,
+            ),
             'amenities' => $hit['amenities'] ?? [],
             'indice_immoafrica' => $hit['indice_immoafrica'],
             'is_boosted' => (bool) ($hit['is_boosted'] ?? false),
@@ -56,11 +62,9 @@ class ListingSearchResource extends JsonResource
     }
 
     /**
-     * Hypothèse à confirmer (Lot 2B) : chaque entrée de photo_urls est un
-     * tableau avec une clé 'thumbnail'. Si la structure réelle diffère,
-     * seul ce point de rattachement est à corriger — pas la logique de
-     * recherche elle-même. Gère aussi le cas où photo_urls contiendrait
-     * de simples chaînes, par prudence.
+     * Les variantes générées par ProcessListingPhoto utilisent les clés
+     * *_url. Les anciennes formes restent acceptées pour les données déjà
+     * présentes ou les annonces importées.
      */
     private function thumbnailUrl(array $photoUrls): ?string
     {
@@ -71,7 +75,13 @@ class ListingSearchResource extends JsonResource
         $first = $photoUrls[0];
 
         if (is_array($first)) {
-            return $first['thumbnail'] ?? $first['medium'] ?? $first['large'] ?? array_values($first)[0] ?? null;
+            return $first['thumbnail_url']
+                ?? $first['thumbnail']
+                ?? $first['medium_url']
+                ?? $first['medium']
+                ?? $first['large_url']
+                ?? $first['large']
+                ?? null;
         }
 
         return is_string($first) ? $first : null;

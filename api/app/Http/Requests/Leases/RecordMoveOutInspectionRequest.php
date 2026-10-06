@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Requests\Leases;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class RecordMoveOutInspectionRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true; // gate vérifiée manuellement dans le contrôleur (convention projet)
+    }
+
+    public function rules(): array
+    {
+        return [
+            'photos' => ['required', 'array', 'min:1'],
+            'photos.*.url' => ['required', 'string'],
+            'photos.*.taken_at' => ['nullable', 'date'],
+            'deduction_amount' => ['nullable', 'integer', 'min:0'],
+            'deduction_reason' => ['nullable', 'string', 'max:2000'],
+        ];
+    }
+
+    /**
+     * Tome II §3.7 : restitution intégrale sauf déduction JUSTIFIÉE par
+     * des dommages photographiés — la justification est donc obligatoire
+     * dès qu'une déduction est demandée. `required_if` ne supporte pas
+     * une comparaison ">0", d'où ce `sometimes()` explicite.
+     */
+    public function withValidator($validator): void
+    {
+        $validator->sometimes('deduction_reason', 'required', function ($input) {
+            return ((int) ($input->deduction_amount ?? 0)) > 0;
+        });
+    }
+}

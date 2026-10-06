@@ -25,7 +25,7 @@ final class ModerationSlaAlertNotification extends Notification implements Criti
 
     public function via(object $notifiable): array
     {
-        return [SmsChannel::class, PushChannel::class];
+        return NotificationChannelResolver::resolve($this, [SmsChannel::class, PushChannel::class]);
     }
 
     public function toSms(object $notifiable): string

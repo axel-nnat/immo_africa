@@ -6,11 +6,13 @@ namespace App\Notifications;
 
 use App\Notifications\Channels\PushChannel;
 use App\Notifications\Channels\SmsChannel;
+use App\Notifications\Contracts\CriticalNotification;
+use App\Services\Notifications\SmsSegmentCounter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-final class ListingModerationDecisionNotification extends Notification implements ShouldQueue
+final class ListingModerationDecisionNotification extends Notification implements CriticalNotification, ShouldQueue
 {
     use Queueable;
 
@@ -25,7 +27,7 @@ final class ListingModerationDecisionNotification extends Notification implement
 
     public function via(object $notifiable): array
     {
-        return [SmsChannel::class, PushChannel::class];
+        return NotificationChannelResolver::resolve($this, [SmsChannel::class, PushChannel::class]);
     }
 
     public function toSms(object $notifiable): string
@@ -37,12 +39,9 @@ final class ListingModerationDecisionNotification extends Notification implement
             default => 'Le statut de votre annonce a changé',
         };
 
-        return mb_strimwidth(
-            sprintf('ImmoAfrica : %s « %s ». %s', $prefix, $this->listingTitle, $this->message),
-            0,
-            160,
-            '…',
-        );
+        $message = sprintf('ImmoAfrica : %s - annonce %s. %s', $prefix, $this->listingTitle, $this->message);
+
+        return app(SmsSegmentCounter::class)->truncateToSingleSegment($message);
     }
 
     /**
