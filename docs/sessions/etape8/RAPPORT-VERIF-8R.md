@@ -1,7 +1,7 @@
 # Rapport de vérification — 8R P0
 
-Date : 2026-10-07  
-Branche : `main`  
+Date : 2026-10-07
+Branche : `main`
 Commit de départ vérifié : `8844b47`
 
 ## Résultats des commandes
