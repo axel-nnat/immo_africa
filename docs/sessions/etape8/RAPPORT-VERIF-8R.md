@@ -46,7 +46,7 @@ Les sept fichiers de référence et scripts sous `api/` qui avaient également
 
 - Correctif Playwright isolé : `test: tolerate offline fallback on page reload`.
 - Rapport de résultats isolé : `test: record 8R P0 verification`.
-- Push : à confirmer après publication de ces commits sur `origin/main`.
+- Push effectué : `3f1dffd..87d3b3c main -> main` sur `origin/main`.
 
 ## Portée non couverte par ce gate
 
