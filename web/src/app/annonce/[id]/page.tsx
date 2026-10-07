@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ListingDetailView } from "@/components/listings/ListingDetailView";
 import { getInspection, getListing, ListingApiError } from "@/lib/api/listings";
+import { CacheListingView } from "@/lib/offline/CacheListingView";
 
 interface ListingPageProps {
   params: Promise<{ id: string }>;
@@ -51,5 +52,10 @@ export default async function ListingPage({ params }: ListingPageProps) {
     );
   }
 
-  return <ListingDetailView detail={detail} inspection={inspection} />;
+  return (
+    <>
+      <CacheListingView detail={detail} inspection={inspection} />
+      <ListingDetailView detail={detail} inspection={inspection} />
+    </>
+  );
 }

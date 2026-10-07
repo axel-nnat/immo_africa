@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter, IBM_Plex_Mono } from "next/font/google";
+import { OfflineStatus } from "@/components/OfflineStatus";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -23,6 +24,11 @@ export const metadata: Metadata = {
   title: "ImmoAfrica — Bâtir l'avenir de l'habitat en Afrique",
   description:
     "Rechercher un logement, un local professionnel ou un espace évènementiel vérifié à Douala, Yaoundé et Kribi.",
+  manifest: "/manifest.webmanifest",
+};
+
+export const viewport = {
+  themeColor: "#f7f4ed",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -31,7 +37,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="fr"
       className={`${fraunces.variable} ${inter.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-page font-sans text-ink">{children}</body>
+      <body className="min-h-full flex flex-col bg-page font-sans text-ink">
+        <OfflineStatus />
+        {children}
+      </body>
     </html>
   );
 }

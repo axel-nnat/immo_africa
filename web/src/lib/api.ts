@@ -1,6 +1,8 @@
 import type { SearchCriteria, SearchResponse } from "./types";
 
 export const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8000";
+export const PUBLIC_API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 export class SearchApiError extends Error {
   constructor(message: string, public readonly status: number) {

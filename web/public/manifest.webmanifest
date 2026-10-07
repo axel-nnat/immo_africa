@@ -1,0 +1,17 @@
+{
+  "name": "ImmoAfrica",
+  "short_name": "ImmoAfrica",
+  "description": "Annonces immobilières consultables même hors connexion.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f4ed",
+  "theme_color": "#f7f4ed",
+  "icons": [
+    {
+      "src": "/icons/immoafrica.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

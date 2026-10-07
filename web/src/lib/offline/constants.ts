@@ -1,8 +1,6 @@
 /**
- * Constantes du cache hors-ligne (lot 8B-1).
- * Partagées avec le Service Worker et la vue hors-ligne autonome (lot 8B-2) :
- * toute modification ici doit être répercutée dans public/offline/viewer.js
- * (un test de cohérence est prévu en 8B-2).
+ * Constantes du cache hors-ligne, partagées avec le service worker et la vue
+ * autonome public/offline-viewer.js.
  */
 export const OFFLINE_LISTING_CAPACITY = 50;
 export const OFFLINE_SNAPSHOT_TTL_DAYS = 7;

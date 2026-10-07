@@ -15,7 +15,7 @@ export function makeSnapshot(id: string, savedAt = 1): OfflineSnapshot {
 
 /**
  * Suite « contrat » : à exécuter sur CHAQUE implémentation de OfflineStore
- * (MemoryStore ici ; indexedDbStore avec fake-indexeddb au lot 8B-1, étape P2).
+ * (MemoryStore et IndexedDbStore).
  * `create` doit retourner un stockage vide et indépendant à chaque appel.
  */
 export function runStoreContract(name: string, create: () => OfflineStore | Promise<OfflineStore>): void {

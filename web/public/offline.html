@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f4ed">
+    <title>Mode hors-ligne — ImmoAfrica</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <style>
+      :root { color-scheme: light; font-family: Arial, sans-serif; background: #f7f4ed; color: #202b25; }
+      body { margin: 0; }
+      header { background: #174b3b; color: white; padding: 1rem max(1rem, calc((100vw - 60rem) / 2)); }
+      main { max-width: 60rem; margin: auto; padding: 1rem; }
+      .status { margin: 0; font-weight: 700; }
+      .hint, .muted { color: #606b63; }
+      .cards { display: grid; gap: .75rem; padding: 0; list-style: none; }
+      .card, article { background: white; border: 1px solid #dedfd9; border-radius: .8rem; padding: 1rem; }
+      a { color: #174b3b; }
+      .price { font-family: monospace; font-weight: 700; }
+      article > * + * { margin-top: .75rem; }
+    </style>
+  </head>
+  <body>
+    <header><p class="status" role="status">Mode hors-ligne actif</p></header>
+    <main>
+      <p id="hint" class="hint">Chargement des annonces enregistrées…</p>
+      <section id="content" aria-live="polite"></section>
+    </main>
+    <script src="/offline-viewer.js" defer></script>
+  </body>
+</html>

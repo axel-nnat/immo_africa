@@ -1,6 +1,6 @@
 # MANIFEST — Étape 8 : mode hors-ligne, marché africain et modération
 
-Dernière mise à jour : 2026-10-05
+Dernière mise à jour : 2026-10-07
 
 La conception complète, les contrats et les portes de passage sont dans
 [`CONCEPTION.md`](./CONCEPTION.md).
@@ -11,10 +11,10 @@ La conception complète, les contrats et les portes de passage sont dans
 | 8A-2 | Confidentialité des ressources, verrouillage média, explication du score, SLA, alertes idempotentes et planification | Livré ; migration appliquée ; Pest complet 576 passés / 4 ignorés ; PHPStan sans erreur | `ImmoAfrica_Etape8_Lot8A-2.zip` |
 | 8A-3 | `display_location`, inventaire SMS et interrupteur de doublon | Livré ; 596 tests passés / 4 ignorés ; PHPStan sans erreur | `ImmoAfrica_Etape8_Lot8A-3.zip` |
 | 8B-0 | Fiche annonce reliée depuis résultats | Livré ; lint, typecheck, 12 tests front et build Next.js validés | `ImmoAfrica_Etape8_Lot8B-0.zip` |
-| 8B-1 | Cache IndexedDB LRU (50 annonces) | À faire | — |
-| 8B-2 | Service Worker, coque et vue hors-ligne | À faire | — |
-| 8B-3 | E2E hors-ligne et recette téléphone/HTTPS | À faire | — |
-| 8C | Interface admin de modération et clôture Étape 8 | À faire | — |
+| 8B-1 | Cache IndexedDB LRU (50 annonces) | Code et tests unitaires livrés ; persistance, LRU, bornes 49/50/51, quota et filtrage des champs testés ; validation navigateur réelle restante | — |
+| 8B-2 | Service Worker, coque et vue hors-ligne | Workbox généré au build ; routes API/admin exclues ; build validé ; comportement navigateur hors-ligne à confirmer | — |
+| 8B-3 | E2E hors-ligne et recette téléphone/HTTPS | Scénario Playwright écrit ; non exécuté (Chromium absent et téléchargement bloqué par le réseau) ; recette mobile non faite | — |
+| 8C | Interface admin de modération et clôture Étape 8 | Interface et tests Vitest livrés ; aucune recette avec authentification/admin réels ; clôture de l'Étape 8 en attente | — |
 
 ## Reprise 8A-1
 
@@ -96,3 +96,32 @@ La conception complète, les contrats et les portes de passage sont dans
 - **À suivre :** cache IndexedDB LRU du lot 8B-1. Vérifier au déploiement que
   `API_BASE_URL` pointe vers l'API, et régler CORS du stockage photo avant la
   recette hors-ligne.
+
+## Vérification de reprise — 2026-10-07
+
+- Après mise à jour compatible des dépendances PHP, Pest complet : 596 tests
+  passés, 4 ignorés, 0 échec (1 818 assertions). PHPStan niveau 5 :
+  `[OK] No errors`, baseline inchangée ; `composer audit` sans avis.
+- Web : 86 tests Vitest passés ; lint, typecheck et build Next.js réussis.
+  Le build génère le Service Worker Workbox (4 fichiers précachés). Les fichiers
+  générés et les rapports Playwright sont ignorés par Git.
+- Le cache IndexedDB conserve au plus 50 fiches, place les reconsultées en tête,
+  gère le dépassement de quota et applique une liste blanche qui exclut les
+  champs privés. Ces contrats sont validés par les tests unitaires Vitest.
+- Le scénario Playwright de coupure réseau est écrit mais n'a pas été exécuté :
+  Chromium n'est pas installé et son téléchargement a échoué pour cause réseau.
+  L'essai manuel HTTPS sur mobile, la recette avec un administrateur réel, le
+  test de migrations sur base fraîche et la CI restent à faire. L'Étape 8 n'est
+  donc pas déclarée close.
+- `vendor/bin/pint --test` détecte des écarts de formatage préexistants dans
+  plusieurs fichiers PHP (dont `SearchPerformanceTest.php`). Aucun formatage
+  global n'a été appliqué afin de préserver les changements non liés.
+- Audits npm relevés à cette reprise : Web, 5 avis hauts (0 critique), tous en
+  dépendances de développement, 0 avis de production ; Mobile, 22 avis (15 hauts,
+  7 modérés, 0 critique). Les avis Web remontent à `braces@3.0.3` via ESLint ;
+  le registre consulté ne propose pas de version 3.x corrigée et `npm audit fix`
+  ne propose qu'une rétrogradation majeure d'`eslint-config-next` vers 14.2.35.
+  Aucun correctif incompatible n'a été forcé.
+- La suite `composer test` désactive désormais le délai maximal Composer pour
+  éviter l'interruption de la suite complète ; Pest direct a terminé avec le
+  bilan ci-dessus.

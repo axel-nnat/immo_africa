@@ -15,7 +15,7 @@ Ce dépôt suit la feuille de route en 15 étapes du document
 ```
 immoafrica/
 ├── api/       → Laravel 12 (PHP 8.2) — API REST /api/v1, jetons Sanctum
-├── web/       → Next.js 16.3.1 — site web + PWA
+├── web/       → Next.js 16.3.8 — site web + PWA
 ├── mobile/    → Expo SDK 57 (React Native + TypeScript)
 └── docs/
     ├── sessions/    → un fichier par session de travail (résumés "à conserver")
@@ -53,14 +53,24 @@ cd mobile && npm install && npx expo start
 
 ## Où en est le projet
 
-**Étape 0 (Cadrage & fondations) — en cours de finalisation.**
+**État actuel — Étape 8 en cours de validation, non close.**
 
-- `api/` : fonctionnel et vérifié de bout en bout (migrations, Pint, PHPStan niveau 5, Pest,
-  `/api/v1/ping`).
-- `web/` : scaffoldé et vérifié (`eslint` et `tsc --noEmit` passent, `strict: true` confirmé).
-- `mobile/` : scaffoldé et vérifié (`eslint` en configuration flat passe).
-- `docs/` : en cours de mise à jour avec les décisions de versions (Laravel 12, Next.js 16.3.1) et
-  d'environnement (WAMP natif).
+- `api/` : Laravel 12 ; à la reprise du 2026-10-07, Pest complet : 596 passés / 4 ignorés,
+  PHPStan niveau 5 sans erreur et `composer audit` sans avis. La recette sur base fraîche
+  reste à faire.
+- `web/` : Next.js 16.3.8 ; tests Vitest, lint, typecheck et build réussis. Le cache IndexedDB
+  et le Service Worker sont implémentés ; l'E2E hors-ligne n'a pas pu être exécuté faute de
+  Chromium disponible et la recette HTTPS sur mobile reste nécessaire. Son audit npm conserve
+  5 avis hauts de dépendances de développement (chaîne ESLint), sans avis en production.
+- `mobile/` : Expo SDK 57 ; audit npm à cette reprise : 22 avis (15 hauts, 7 modérés, aucun
+  critique). Ne pas appliquer de mise à jour forcée qui change de majeure Expo.
+- `docs/` : consulter [`MANIFEST Étape 8`](docs/sessions/etape8/MANIFEST.md) pour l'état des
+  lots, les preuves et les vérifications restantes. L'Étape 8 n'est pas déclarée close avant
+  les recettes manuelles et l'E2E.
+- Les contrôles et lacunes connus pour les données personnelles, notamment les documents CNI,
+  sont consignés dans [`Données et contrôles observés`](docs/security/DONNEES-ET-CONTROLES.md) ;
+  les mocks OCR/antivirus et l'absence de politique de rétention interdisent encore un pilote
+  avec documents réels.
 
 Voir `docs/sessions/etape-00-session02-20260816.md` pour le détail complet et la liste des points
 restants avant de considérer l'Étape 0 close et de repasser la Grille d'évaluation « sans
