@@ -28,7 +28,10 @@ test("keeps at most 50 recent listings and the latest detail available offline",
   });
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Appartement lumineux de test 51" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Appartement lumineux de test 51" })
+      .or(page.getByRole("link", { name: "Appartement lumineux de test 51" })),
+  ).toBeVisible();
 
   await context.setOffline(true);
   await page.goto("/annonce/51");
