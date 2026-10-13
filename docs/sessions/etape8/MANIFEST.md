@@ -1,6 +1,6 @@
 # MANIFEST — Étape 8 : mode hors-ligne, marché africain et modération
 
-Dernière mise à jour : 2026-10-07
+Dernière mise à jour : 2026-10-13
 
 La conception complète, les contrats et les portes de passage sont dans
 [`CONCEPTION.md`](./CONCEPTION.md).
@@ -11,9 +11,9 @@ La conception complète, les contrats et les portes de passage sont dans
 | 8A-2 | Confidentialité des ressources, verrouillage média, explication du score, SLA, alertes idempotentes et planification | Livré ; migration appliquée ; Pest complet 576 passés / 4 ignorés ; PHPStan sans erreur | `ImmoAfrica_Etape8_Lot8A-2.zip` |
 | 8A-3 | `display_location`, inventaire SMS et interrupteur de doublon | Livré ; 596 tests passés / 4 ignorés ; PHPStan sans erreur | `ImmoAfrica_Etape8_Lot8A-3.zip` |
 | 8B-0 | Fiche annonce reliée depuis résultats | Livré ; lint, typecheck, 12 tests front et build Next.js validés | `ImmoAfrica_Etape8_Lot8B-0.zip` |
-| 8B-1 | Cache IndexedDB LRU (50 annonces) | Code et tests unitaires livrés ; persistance, LRU, bornes 49/50/51, quota et filtrage des champs testés ; validation navigateur réelle restante | — |
-| 8B-2 | Service Worker, coque et vue hors-ligne | Workbox généré au build ; routes API/admin exclues ; build validé ; comportement navigateur hors-ligne à confirmer | — |
-| 8B-3 | E2E hors-ligne et recette téléphone/HTTPS | Scénario Playwright écrit ; non exécuté (Chromium absent et téléchargement bloqué par le réseau) ; recette mobile non faite | — |
+| 8B-1 | Cache IndexedDB LRU (50 annonces) | Code, tests unitaires et validation Playwright livrés ; persistance, LRU, plafond de 50 et filtrage des champs vérifiés | — |
+| 8B-2 | Service Worker, coque et vue hors-ligne | Workbox généré au build ; routes API/admin exclues ; lecture de la liste et d'une fiche hors-ligne confirmée par Playwright | — |
+| 8B-3 | E2E hors-ligne et recette téléphone/HTTPS | Scénario Playwright exécuté avec succès sous Chromium ; cache 50, éviction LRU, persistance après rechargement et consultation hors-ligne vérifiés ; recette mobile restante | — |
 | 8C | Interface admin de modération et clôture Étape 8 | Interface et tests Vitest livrés ; aucune recette avec authentification/admin réels ; clôture de l'Étape 8 en attente | — |
 
 ## Reprise 8A-1
@@ -108,8 +108,9 @@ La conception complète, les contrats et les portes de passage sont dans
 - Le cache IndexedDB conserve au plus 50 fiches, place les reconsultées en tête,
   gère le dépassement de quota et applique une liste blanche qui exclut les
   champs privés. Ces contrats sont validés par les tests unitaires Vitest.
-- Le scénario Playwright de coupure réseau est écrit mais n'a pas été exécuté :
-  Chromium n'est pas installé et son téléchargement a échoué pour cause réseau.
+- À cette reprise du 7 octobre, le scénario Playwright de coupure réseau était
+  écrit mais pas encore exécuté : Chromium n'était pas installé et son
+  téléchargement avait échoué pour cause réseau.
   L'essai manuel HTTPS sur mobile, la recette avec un administrateur réel, le
   test de migrations sur base fraîche et la CI restent à faire. L'Étape 8 n'est
   donc pas déclarée close.
@@ -125,3 +126,16 @@ La conception complète, les contrats et les portes de passage sont dans
 - La suite `composer test` désactive désormais le délai maximal Composer pour
   éviter l'interruption de la suite complète ; Pest direct a terminé avec le
   bilan ci-dessus.
+
+## Mise à jour — 2026-10-13
+
+- Le test Playwright hors-ligne a été relancé avec Chromium et a réussi. Il
+  confirme la conservation des 50 annonces, l'éviction de la plus ancienne,
+  la persistance après rechargement, la consultation de la liste et d'une fiche
+  hors-ligne, ainsi que l'affichage du message « mode hors-ligne ». Le
+  [`rapport 8R P0`](./RAPPORT-VERIF-8R.md) documente également trois
+  exécutions précédentes réussies.
+- La recette manuelle sur téléphone en HTTPS reste à faire. La modération avec
+  un compte administrateur réel, la migration sur base fraîche, la CI et les
+  autres critères de clôture restent également en attente ; l'Étape 8 n'est
+  pas déclarée close.
