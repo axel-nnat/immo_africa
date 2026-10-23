@@ -16,7 +16,7 @@ interface AiProviderContract
 {
     /**
      * @param  array<string, mixed>  $jsonSchema  Schéma JSON Schema standard (type en minuscules) décrivant la sortie attendue.
-     * @return array<string, mixed>  Le JSON décodé, conforme au schéma demandé.
+     * @return array<string, mixed> Le JSON décodé, conforme au schéma demandé.
      *
      * @throws \RuntimeException si le fournisseur échoue ou renvoie une sortie non exploitable.
      */

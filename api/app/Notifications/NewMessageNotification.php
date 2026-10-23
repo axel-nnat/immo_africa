@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Models\Message;
-use App\Notifications\Channels\SmsChannel;
 use App\Notifications\Channels\PushChannel;
+use App\Notifications\Channels\SmsChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -29,9 +29,7 @@ class NewMessageNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(private readonly Message $message)
-    {
-    }
+    public function __construct(private readonly Message $message) {}
 
     public function via(mixed $notifiable): array
     {

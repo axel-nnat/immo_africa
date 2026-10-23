@@ -10,7 +10,8 @@ use Illuminate\Console\Command;
 class SendRentReminders extends Command
 {
     protected $signature = 'rent:send-reminders';
-    protected $description = "Envoie un rappel SMS pour chaque loyer dû dans 3 jours (Tome II §3.6)";
+
+    protected $description = 'Envoie un rappel SMS pour chaque loyer dû dans 3 jours (Tome II §3.6)';
 
     public function handle(): int
     {

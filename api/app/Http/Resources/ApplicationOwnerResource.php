@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Services\Applications\ApplicationDocumentRequirements;
+use App\Services\ReliabilityScoreService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -40,10 +41,10 @@ class ApplicationOwnerResource extends JsonResource
         // NOTE : suppose App\Services\ReliabilityScoreService::calculate(User $user): int
         // (service créé à l'Étape 1, cf. conventions "même pattern que IndiceImmoAfricaService").
         // Si le nom réel diffère, un seul renommage ici suffit — voir MANIFEST.md.
-        if (! class_exists(\App\Services\ReliabilityScoreService::class)) {
+        if (! class_exists(ReliabilityScoreService::class)) {
             return null;
         }
 
-        return app(\App\Services\ReliabilityScoreService::class)->calculate($this->seeker);
+        return app(ReliabilityScoreService::class)->calculate($this->seeker);
     }
 }

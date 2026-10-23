@@ -20,9 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 class LeaseTerminationService
 {
-    public function __construct(private readonly EscrowService $escrowService)
-    {
-    }
+    public function __construct(private readonly EscrowService $escrowService) {}
 
     public function giveNotice(Lease $lease, TerminationInitiator $initiatedBy): LeaseTermination
     {
@@ -48,7 +46,7 @@ class LeaseTerminationService
     }
 
     /**
-     * @param array<int, array{url: string, taken_at?: string}> $photos
+     * @param  array<int, array{url: string, taken_at?: string}>  $photos
      */
     public function recordMoveOutInspection(
         LeaseTermination $termination,

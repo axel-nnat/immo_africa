@@ -73,7 +73,6 @@ it('classifies an explicit price question correctly via the real Gemini API', fu
         ->and($reply->content)->toContain('185 000 FCFA');
 })->group('ai-integration');
 
-
 it('classifies an availability question correctly via the real Gemini API', function () {
     $message = Message::withoutEvents(fn () => Message::factory()->create([
         'conversation_id' => $this->conversation->id,

@@ -22,7 +22,7 @@ function immoafricaWriteThrowawayServiceAccount(): string
 it('throws a clear error when no credentials path is configured', function () {
     config(['services.fcm.credentials_path' => null]);
 
-    expect(fn () => (new FcmAccessTokenProvider())->token())->toThrow(RuntimeException::class);
+    expect(fn () => (new FcmAccessTokenProvider)->token())->toThrow(RuntimeException::class);
 });
 
 it('signs a well-formed JWT and exchanges it for an access token', function () {
@@ -33,7 +33,7 @@ it('signs a well-formed JWT and exchanges it for an access token', function () {
         'oauth2.googleapis.com/*' => Http::response(['access_token' => 'fake-token-123', 'expires_in' => 3600], 200),
     ]);
 
-    $token = (new FcmAccessTokenProvider())->token();
+    $token = (new FcmAccessTokenProvider)->token();
 
     expect($token)->toBe('fake-token-123');
 
@@ -59,7 +59,7 @@ it('caches the token and does not re-request within the expiry window', function
             ->push(['access_token' => 'second-token', 'expires_in' => 3600], 200),
     ]);
 
-    $provider = new FcmAccessTokenProvider();
+    $provider = new FcmAccessTokenProvider;
 
     expect($provider->token())->toBe('first-token')
         ->and($provider->token())->toBe('first-token');
@@ -75,7 +75,7 @@ it('throws when the OAuth2 exchange fails', function () {
 
     Http::fake(['oauth2.googleapis.com/*' => Http::response(['error' => 'invalid_grant'], 400)]);
 
-    expect(fn () => (new FcmAccessTokenProvider())->token())->toThrow(RuntimeException::class);
+    expect(fn () => (new FcmAccessTokenProvider)->token())->toThrow(RuntimeException::class);
 
     @unlink($path);
 });

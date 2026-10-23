@@ -15,5 +15,6 @@ namespace App\Services\Applications;
 final class ApplicationFees
 {
     public const DOSSIER_FEE_TOTAL_FCFA = 2000;
+
     public const DOSSIER_FEE_SPLIT_RATIO = 0.5; // 50 / 50
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Models\Listing;
 use Illuminate\Support\Sleep;
 
 /**
@@ -50,7 +51,7 @@ trait WaitsForMeilisearchIndexing
     protected function waitUntilPublishedAtLeast(int $min, int $timeoutMs = 3000): bool
     {
         return $this->waitUntilSearchable(
-            fn () => $this->searchHitCount(\App\Models\Listing::search('')
+            fn () => $this->searchHitCount(Listing::search('')
                 ->where('status', 'published')
                 ->raw()) >= $min,
             $timeoutMs,
@@ -58,34 +59,34 @@ trait WaitsForMeilisearchIndexing
     }
 
     /**
- * Utilisé quand le nombre de résultats seul ne suffit pas à garantir
- * que les BONNES annonces sont indexées — notamment après un test
- * volumineux (SearchPerformanceTest) qui peut laisser des résidus
- * dans l'index malgré le flush en beforeEach. Attend la présence
- * effective de chaque id demandé, pas juste un total.
- */
-protected function waitUntilListingIdsIndexed(array $ids, int $timeoutMs = 5000): bool
-{
-    return $this->waitUntilSearchable(
-        function () use ($ids) {
-            $raw = \App\Models\Listing::search('')
-                ->options(['filter' => 'id IN ['.implode(',', $ids).']', 'limit' => count($ids)])
-                ->raw();
+     * Utilisé quand le nombre de résultats seul ne suffit pas à garantir
+     * que les BONNES annonces sont indexées — notamment après un test
+     * volumineux (SearchPerformanceTest) qui peut laisser des résidus
+     * dans l'index malgré le flush en beforeEach. Attend la présence
+     * effective de chaque id demandé, pas juste un total.
+     */
+    protected function waitUntilListingIdsIndexed(array $ids, int $timeoutMs = 5000): bool
+    {
+        return $this->waitUntilSearchable(
+            function () use ($ids) {
+                $raw = Listing::search('')
+                    ->options(['filter' => 'id IN ['.implode(',', $ids).']', 'limit' => count($ids)])
+                    ->raw();
 
-            $indexedIds = collect($raw['hits'] ?? [])->pluck('id')->all();
+                $indexedIds = collect($raw['hits'] ?? [])->pluck('id')->all();
 
-            return empty(array_diff($ids, $indexedIds));
-        },
-        $timeoutMs,
-    );
-}
+                return empty(array_diff($ids, $indexedIds));
+            },
+            $timeoutMs,
+        );
+    }
 
     protected function flushSearchIndexAndWait(int $timeoutMs = 8000): bool
     {
-        \App\Models\Listing::removeAllFromSearch();
+        Listing::removeAllFromSearch();
 
         return $this->waitUntilSearchable(
-            fn () => $this->searchHitCount(\App\Models\Listing::search('')->raw()) === 0,
+            fn () => $this->searchHitCount(Listing::search('')->raw()) === 0,
             $timeoutMs,
         );
     }

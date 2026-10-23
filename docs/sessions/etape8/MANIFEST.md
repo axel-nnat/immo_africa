@@ -111,9 +111,9 @@ La conception complète, les contrats et les portes de passage sont dans
 - À cette reprise du 7 octobre, le scénario Playwright de coupure réseau était
   écrit mais pas encore exécuté : Chromium n'était pas installé et son
   téléchargement avait échoué pour cause réseau.
-  L'essai manuel HTTPS sur mobile, la recette avec un administrateur réel, le
-  test de migrations sur base fraîche et la CI restent à faire. L'Étape 8 n'est
-  donc pas déclarée close.
+  À cette date, l'essai HTTPS sur mobile, la recette avec un administrateur
+  réel, les migrations sur base fraîche et la CI restaient à faire. L'Étape 8
+  n'était donc pas déclarée close.
 - `vendor/bin/pint --test` détecte des écarts de formatage préexistants dans
   plusieurs fichiers PHP (dont `SearchPerformanceTest.php`). Aucun formatage
   global n'a été appliqué afin de préserver les changements non liés.
@@ -135,7 +135,12 @@ La conception complète, les contrats et les portes de passage sont dans
   hors-ligne, ainsi que l'affichage du message « mode hors-ligne ». Le
   [`rapport 8R P0`](./RAPPORT-VERIF-8R.md) documente également trois
   exécutions précédentes réussies.
+- Nouvelle exécution locale le 2026-10-13 : `npm run test:e2e`, 1 test réussi
+  (56,6 s). Les migrations ont aussi été appliquées intégralement sur un
+  schéma MySQL jetable, puis celui-ci a été supprimé.
+- Le workflow GitHub Actions de qualité est ajouté dans
+  `.github/workflows/quality.yml` ; son exécution distante reste à déclencher
+  après publication de la branche.
 - La recette manuelle sur téléphone en HTTPS reste à faire. La modération avec
-  un compte administrateur réel, la migration sur base fraîche, la CI et les
-  autres critères de clôture restent également en attente ; l'Étape 8 n'est
-  pas déclarée close.
+  un compte administrateur réel et les autres critères de clôture restent en
+  attente ; l'Étape 8 n'est pas déclarée close.

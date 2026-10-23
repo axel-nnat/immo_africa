@@ -26,8 +26,7 @@ class LeaseCreationService
         private readonly ApplicationStateMachine $applicationStateMachine,
         private readonly LeasePdfService $pdfService,
         private readonly RentScheduleService $rentScheduleService,
-    ) {
-    }
+    ) {}
 
     public function createFromAcceptedApplication(Application $application): Lease
     {

@@ -14,9 +14,7 @@ use Illuminate\Notifications\Notification;
  */
 class FakePushNotification extends Notification
 {
-    public function __construct(private readonly ?array $payload)
-    {
-    }
+    public function __construct(private readonly ?array $payload) {}
 
     public function via($notifiable): array
     {

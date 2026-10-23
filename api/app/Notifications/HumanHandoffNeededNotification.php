@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Models\Conversation;
-use App\Notifications\Channels\SmsChannel;
 use App\Notifications\Channels\PushChannel;
+use App\Notifications\Channels\SmsChannel;
 use App\Notifications\Channels\WhatsAppChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -26,9 +26,7 @@ class HumanHandoffNeededNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(private readonly Conversation $conversation)
-    {
-    }
+    public function __construct(private readonly Conversation $conversation) {}
 
     public function via(mixed $notifiable): array
     {
@@ -47,7 +45,7 @@ class HumanHandoffNeededNotification extends Notification implements ShouldQueue
     {
         return [
             'title' => 'Réponse nécessaire',
-            'body' => "Le bot ImmoAfrica ne peut pas répondre à cette question — votre réponse est attendue.",
+            'body' => 'Le bot ImmoAfrica ne peut pas répondre à cette question — votre réponse est attendue.',
             'data' => ['conversation_id' => (string) $this->conversation->id],
         ];
     }

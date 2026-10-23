@@ -22,9 +22,7 @@ class RespondToFaqBotMessage implements ShouldQueue
 
     public int $tries = 2;
 
-    public function __construct(public readonly Message $message)
-    {
-    }
+    public function __construct(public readonly Message $message) {}
 
     public function handle(FaqBotService $bot): void
     {

@@ -6,6 +6,7 @@ use App\Enums\SearchSortOption;
 use App\Enums\UsageClass;
 use App\Http\Resources\ListingSearchResource;
 use App\Models\Listing;
+use Laravel\Scout\Builder;
 
 /**
  * Étape 3, Lot 3A (Tome III 1.3). Service isolé et testé — même
@@ -113,7 +114,7 @@ class ListingSearchService
             $options['facets'] = self::FACETED_ATTRIBUTES;
         }
 
-        /** @var \Laravel\Scout\Builder $builder */
+        /** @var Builder $builder */
         $builder = Listing::search(
             $criteria['q'] ?? '',
             function ($index, string $query, array $searchParams) use ($options) {

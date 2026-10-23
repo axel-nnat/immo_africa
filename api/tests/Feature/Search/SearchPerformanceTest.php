@@ -20,7 +20,7 @@ beforeEach(function () {
 
     try {
         Http::timeout(1)->get(config('scout.meilisearch.host').'/health')->throw();
-    } catch (\Throwable) {
+    } catch (Throwable) {
         $this->markTestSkipped('Meilisearch indisponible — test de performance ignoré.');
     }
 });

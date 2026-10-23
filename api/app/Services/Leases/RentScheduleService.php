@@ -14,9 +14,7 @@ use Illuminate\Support\Collection;
  */
 class RentScheduleService
 {
-    public function __construct(private readonly QuittancePdfService $quittancePdfService)
-    {
-    }
+    public function __construct(private readonly QuittancePdfService $quittancePdfService) {}
 
     /**
      * Idempotent : n'ajoute que les mois manquants (même logique que

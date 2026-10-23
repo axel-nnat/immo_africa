@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Payment;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 
@@ -52,7 +53,7 @@ class PaymentsCheckSchema extends Command
             $this->line('Ajoute-les au code (PaymentService::initiate) ou rends-les nullable via une migration additive.');
         }
 
-        if (! class_exists(\App\Models\Payment::class)) {
+        if (! class_exists(Payment::class)) {
             $problems++;
             $this->error('Le modèle App\\Models\\Payment est introuvable.');
         }

@@ -19,8 +19,7 @@ class LeaseController extends Controller
     public function __construct(
         private readonly LeaseCreationService $leaseCreationService,
         private readonly EscrowService $escrowService,
-    ) {
-    }
+    ) {}
 
     public function createFromApplication(Request $request, Application $application): JsonResponse
     {

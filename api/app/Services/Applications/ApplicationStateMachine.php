@@ -28,8 +28,7 @@ class ApplicationStateMachine
 
     public function __construct(
         private readonly ApplicationDocumentRequirements $documentRequirements
-    ) {
-    }
+    ) {}
 
     public function canTransition(Application $application, ApplicationStatus $to): bool
     {
@@ -59,7 +58,7 @@ class ApplicationStateMachine
 
         if (! $this->canTransition($application, $to)) {
             $reason = ($to === ApplicationStatus::ForwardedToOwner && ! $this->documentRequirements->isComplete($application))
-                ? 'Dossier incomplet : ' . implode(', ', $this->documentRequirements->validate($application))
+                ? 'Dossier incomplet : '.implode(', ', $this->documentRequirements->validate($application))
                 : '';
 
             throw new InvalidApplicationTransitionException($application, $from, $to, $reason);

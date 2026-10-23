@@ -26,8 +26,7 @@ class GeminiAiProvider implements AiProviderContract
     public function __construct(
         private readonly string $apiKey,
         private readonly string $model = 'gemini-3.6-flash',
-    ) {
-    }
+    ) {}
 
     public function extractStructured(string $systemPrompt, string $userMessage, array $jsonSchema): array
     {

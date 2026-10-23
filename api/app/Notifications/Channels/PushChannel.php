@@ -6,6 +6,7 @@ namespace App\Notifications\Channels;
 
 use App\Contracts\NotificationChannelContract;
 use App\Models\DeviceToken;
+use App\Services\Notifications\FcmAccessTokenProvider;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -24,9 +25,7 @@ use Illuminate\Support\Facades\Log;
  */
 class PushChannel implements NotificationChannelContract
 {
-    public function __construct(private readonly \App\Services\Notifications\FcmAccessTokenProvider $tokens)
-    {
-    }
+    public function __construct(private readonly FcmAccessTokenProvider $tokens) {}
 
     public function send(mixed $notifiable, Notification $notification): void
     {

@@ -13,9 +13,7 @@ use Illuminate\Notifications\Notification;
  */
 class FakeWhatsAppNotification extends Notification
 {
-    public function __construct(private readonly ?string $message)
-    {
-    }
+    public function __construct(private readonly ?string $message) {}
 
     public function via($notifiable): array
     {

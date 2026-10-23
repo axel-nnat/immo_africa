@@ -24,7 +24,7 @@ beforeEach(function () {
 
     try {
         Http::timeout(1)->get(config('scout.meilisearch.host').'/health')->throw();
-    } catch (\Throwable) {
+    } catch (Throwable) {
         $this->markTestSkipped(
             'Meilisearch n\'est pas joignable sur '.config('scout.meilisearch.host')
             .' — démarrez le service local avant de lancer ce fichier de test.'

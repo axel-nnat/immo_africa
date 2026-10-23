@@ -2,11 +2,12 @@
 
 namespace App\Http\Resources;
 
+use App\Models\SavedSearch;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\SavedSearch
+ * @mixin SavedSearch
  */
 class SavedSearchResource extends JsonResource
 {

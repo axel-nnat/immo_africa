@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Notification;
 class FlagLateRentPayments extends Command
 {
     protected $signature = 'rent:flag-late-payments';
-    protected $description = "Passe en retard les loyers dus depuis plus de 5 jours et alerte propriétaire + garant (Tome II §3.6)";
+
+    protected $description = 'Passe en retard les loyers dus depuis plus de 5 jours et alerte propriétaire + garant (Tome II §3.6)';
 
     public function handle(): int
     {

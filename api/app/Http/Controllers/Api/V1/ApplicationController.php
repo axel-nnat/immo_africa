@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\ApplicationStatus;
+use App\Enums\PricePeriod;
 use App\Exceptions\InvalidApplicationTransitionException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Applications\DecideApplicationRequest;
@@ -19,8 +20,7 @@ class ApplicationController extends Controller
 {
     public function __construct(
         private readonly ApplicationStateMachine $stateMachine
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -68,7 +68,7 @@ class ApplicationController extends Controller
         // annonce en tarification mensuelle. On s'appuie sur `price_period`
         // (valeur "month" confirmée) plutôt que sur les valeurs exactes de
         // l'enum `usage_class`, non confirmées à ce stade — voir MANIFEST.md.
-        if ($listing->price_period !== \App\Enums\PricePeriod::Month) {
+        if ($listing->price_period !== PricePeriod::Month) {
             return response()->json([
                 'success' => false,
                 'error' => [

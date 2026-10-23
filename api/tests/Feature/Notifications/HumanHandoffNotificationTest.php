@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Contracts\AiProviderContract;
 use App\Models\Conversation;
 use App\Models\Listing;
+use App\Models\Message;
 use App\Models\User;
-use App\Notifications\HumanHandoffNeededNotification;
-use App\Notifications\Channels\SmsChannel;
 use App\Notifications\Channels\PushChannel;
+use App\Notifications\Channels\SmsChannel;
 use App\Notifications\Channels\WhatsAppChannel;
+use App\Notifications\HumanHandoffNeededNotification;
+use App\Services\Chat\ConversationService;
 use App\Services\Chat\FaqBotService;
-use App\Contracts\AiProviderContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -44,14 +46,14 @@ it('is actually sent by FaqBotService when handing off to a human', function () 
     $ai = Mockery::mock(AiProviderContract::class);
     $ai->shouldReceive('extractStructured')->andReturn(['intent' => 'out_of_script', 'confidence' => 0.9]);
 
-    $incoming = \App\Models\Message::factory()->create([
+    $incoming = Message::factory()->create([
         'conversation_id' => $conversation->id,
         'sender_id' => $asker->id,
         'type' => 'text',
         'content' => 'Je veux négocier le prix de 30%.',
     ]);
 
-    $bot = new FaqBotService($ai, app(\App\Services\Chat\ConversationService::class));
+    $bot = new FaqBotService($ai, app(ConversationService::class));
     $bot->respond($incoming);
 
     Notification::assertSentTo($recipient, HumanHandoffNeededNotification::class);
@@ -74,14 +76,14 @@ it('does not send a second handoff notification once needs_human_at is already s
     $ai = Mockery::mock(AiProviderContract::class);
     $ai->shouldReceive('extractStructured')->never();
 
-    $incoming = \App\Models\Message::factory()->create([
+    $incoming = Message::factory()->create([
         'conversation_id' => $conversation->id,
         'sender_id' => $asker->id,
         'type' => 'text',
         'content' => 'Une autre question.',
     ]);
 
-    $bot = new FaqBotService($ai, app(\App\Services\Chat\ConversationService::class));
+    $bot = new FaqBotService($ai, app(ConversationService::class));
     $bot->respond($incoming);
 
     Notification::assertNotSentTo($recipient, HumanHandoffNeededNotification::class);

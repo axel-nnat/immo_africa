@@ -60,7 +60,7 @@ it('gives the applicant full access to their own documents and guarantor info', 
         'guarantor_info' => null,
     ]);
 
-   $payload = (new ApplicationResource($application))->response()->getData(true);
+    $payload = (new ApplicationResource($application))->response()->getData(true);
 
-expect($payload['documents']['id_document'])->toBe('docs/cni.pdf');
+    expect($payload['documents']['id_document'])->toBe('docs/cni.pdf');
 });

@@ -19,7 +19,7 @@ class InvalidApplicationTransitionException extends Exception
             $application->getKey(),
             $from->value,
             $to->value,
-            $reason !== '' ? ' ' . $reason : ''
+            $reason !== '' ? ' '.$reason : ''
         );
 
         parent::__construct($message);

@@ -65,7 +65,7 @@ it('calls the FCM v1 endpoint with a bearer token when the driver is fcm', funct
             return 'fake-access-token';
         }
     };
-    
+
     app()->instance(FcmAccessTokenProvider::class, $fakeTokens);
 
     $user->notify(new FakePushNotification(['title' => 'Titre', 'body' => 'Corps', 'data' => ['k' => 'v']]));

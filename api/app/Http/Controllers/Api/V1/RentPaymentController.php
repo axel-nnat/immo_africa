@@ -13,9 +13,7 @@ use Illuminate\Support\Facades\Storage;
 
 class RentPaymentController extends Controller
 {
-    public function __construct(private readonly RentScheduleService $rentScheduleService)
-    {
-    }
+    public function __construct(private readonly RentScheduleService $rentScheduleService) {}
 
     public function index(Request $request, Lease $lease): JsonResponse
     {

@@ -13,9 +13,7 @@ use Illuminate\Http\Request;
 
 class MessageController extends Controller
 {
-    public function __construct(private readonly ConversationService $conversations)
-    {
-    }
+    public function __construct(private readonly ConversationService $conversations) {}
 
     public function index(Request $request, Conversation $conversation)
     {

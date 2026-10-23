@@ -17,6 +17,7 @@ use App\Models\Application;
 class ApplicationDocumentRequirements
 {
     public const ID_DOCUMENT = 'id_document';
+
     public const INCOME_PROOF = 'income_proof';
 
     /**

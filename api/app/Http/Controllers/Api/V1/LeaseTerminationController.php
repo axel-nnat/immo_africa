@@ -14,9 +14,7 @@ use Illuminate\Http\Request;
 
 class LeaseTerminationController extends Controller
 {
-    public function __construct(private readonly LeaseTerminationService $terminationService)
-    {
-    }
+    public function __construct(private readonly LeaseTerminationService $terminationService) {}
 
     public function giveNotice(Request $request, Lease $lease): JsonResponse
     {

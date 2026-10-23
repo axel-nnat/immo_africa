@@ -1,0 +1,145 @@
+name: Quality gates
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: immoafrica_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+      meilisearch:
+        image: getmeili/meilisearch:v1.53.2
+        env:
+          MEILI_MASTER_KEY: ci-only-test-master-key-123456
+          MEILI_ENV: development
+        ports:
+          - 7700:7700
+    env:
+      APP_ENV: testing
+      APP_DEBUG: false
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: immoafrica_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      SESSION_DRIVER: array
+      SCOUT_DRIVER: meilisearch
+      SCOUT_QUEUE: false
+      MEILISEARCH_HOST: http://127.0.0.1:7700
+      MEILISEARCH_KEY: ci-only-test-master-key-123456
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: bcmath, curl, dom, fileinfo, gd, mbstring, pdo_mysql, xml, zip
+          coverage: none
+      - name: Install API dependencies
+        working-directory: api
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Prepare Laravel environment
+        working-directory: api
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+      - name: Wait for Meilisearch
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:7700/health >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Meilisearch did not become ready."
+          exit 1
+      - name: Verify migrations
+        working-directory: api
+        run: php artisan migrate --force
+      - name: Run API tests
+        working-directory: api
+        run: composer test
+      - name: Run PHPStan
+        working-directory: api
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+      - name: Check PHP formatting
+        working-directory: api
+        run: vendor/bin/pint --test
+      - name: Audit Composer dependencies
+        working-directory: api
+        run: composer audit --no-interaction
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      API_BASE_URL: http://127.0.0.1:8000
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+      - name: Lint web
+        working-directory: web
+        run: npm run lint
+      - name: Type-check web
+        working-directory: web
+        run: npm run typecheck
+      - name: Test web
+        working-directory: web
+        run: npm test
+      - name: Install Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      - name: Test offline behavior
+        working-directory: web
+        run: npm run test:e2e
+      - name: Build web
+        working-directory: web
+        run: npm run build
+
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Check Expo SDK compatibility
+        working-directory: mobile
+        run: npx --yes expo-doctor@1.20.4
+      - name: Type-check mobile
+        working-directory: mobile
+        run: npx tsc --noEmit

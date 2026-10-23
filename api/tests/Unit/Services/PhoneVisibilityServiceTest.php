@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Models\Conversation;
+use App\Models\Listing;
+use App\Models\User;
 use App\Services\Chat\PhoneVisibilityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -36,9 +38,9 @@ it('does not move the reveal timestamp forward on a second call', function () {
 });
 
 it('bulk-reveals only conversations matching the given listing and seeker', function () {
-    $listing = \App\Models\Listing::factory()->create();
-    $seeker = \App\Models\User::factory()->create();
-    $otherSeeker = \App\Models\User::factory()->create();
+    $listing = Listing::factory()->create();
+    $seeker = User::factory()->create();
+    $otherSeeker = User::factory()->create();
 
     $matching = Conversation::factory()->create([
         'listing_id' => $listing->id,
