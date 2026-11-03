@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Console\Commands\ApplyLatePenalties;
 use App\Jobs\Payments\RetryPendingPayments;
 use App\Models\Payment;
 use App\Policies\PaymentPolicy;
@@ -44,6 +45,9 @@ class PaymentsServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->job(new RetryPendingPayments)->everyFiveMinutes()->withoutOverlapping();
+            $schedule->command(ApplyLatePenalties::class)
+                ->dailyAt('06:00')
+                ->withoutOverlapping();
         });
     }
 }

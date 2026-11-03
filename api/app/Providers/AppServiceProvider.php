@@ -12,10 +12,6 @@ use App\Policies\BookingPolicy;
 use App\Services\Bookings\SimulatedPreauthorizationGateway;
 use App\Services\Otp\MockSmsProvider;
 use App\Services\Otp\SmsProviderContract;
-use App\Services\Payments\CinetPayClient;
-use App\Services\Payments\CinetPaySignatureVerifier;
-use App\Services\Payments\Contracts\PaymentGateway;
-use App\Services\Payments\Contracts\SignatureVerifier;
 use App\Services\Security\AntivirusScannerContract;
 use App\Services\Security\MockAntivirusScanner;
 use App\Services\Verification\MockOcrService;
@@ -33,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->assertExternalDriversAreSafe();
+
         // Chaque interface ci-dessous est bindée sur son unique driver
         // actuel (mock). Point d'extension (Tome II 1.3, Tome III 6.1) :
         // ajouter un driver réel, puis remplacer ce binding fixe par un
@@ -41,11 +39,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SmsProviderContract::class, MockSmsProvider::class);
         $this->app->bind(OcrServiceContract::class, MockOcrService::class);
         $this->app->bind(AntivirusScannerContract::class, MockAntivirusScanner::class);
-        $this->app->bind(PaymentGateway::class, fn () => new CinetPayClient(config('cinetpay')));
-        $this->app->bind(SignatureVerifier::class, fn () => new CinetPaySignatureVerifier(
-            (string) config('cinetpay.secret_key'),
-            (array) config('cinetpay.signature_fields'),
-        ));
         $this->app->bind(PreauthorizationGateway::class, function () {
             if ($this->app->environment('production')) {
                 throw new \LogicException('La préautorisation simulée est interdite en production.');
@@ -53,6 +46,25 @@ class AppServiceProvider extends ServiceProvider
 
             return new SimulatedPreauthorizationGateway;
         });
+    }
+
+    private function assertExternalDriversAreSafe(): void
+    {
+        $drivers = [
+            'SMS' => (string) config('immoafrica.sms.driver', 'mock'),
+            'OCR' => (string) config('immoafrica.ocr.driver', 'mock'),
+            'antivirus' => (string) config('immoafrica.antivirus.driver', 'mock'),
+        ];
+
+        foreach ($drivers as $name => $driver) {
+            if ($driver !== 'mock') {
+                throw new \LogicException("Le driver {$name} « {$driver} » n'est pas implémenté.");
+            }
+
+            if ($this->app->environment('production')) {
+                throw new \LogicException("Le driver mock {$name} est interdit en production.");
+            }
+        }
     }
 
     public function boot(): void
@@ -77,9 +89,6 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(120)->by($request->ip());
         });
 
-        RateLimiter::for('payments-read', function (Request $request) {
-            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
-        });
         RateLimiter::for('bookings-create', function (Request $request) {
             return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
         });

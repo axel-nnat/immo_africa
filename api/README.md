@@ -1,74 +1,87 @@
-# ImmoAfrica — API (Laravel 11)
+# ImmoAfrica API
 
-## Bootstrap initial (une seule fois)
+API REST Laravel 12 pour ImmoAfrica, versionnée sous `/api/v1`.
 
-Ce dépôt ne contient **pas** de `vendor/` ni de `composer.json` généré : ces fichiers viennent de
-Laravel lui-même. La séquence ci-dessous crée le projet Laravel, l'équipe (Sanctum, Pest, Larastan),
-puis copie les fichiers de ce dépôt par-dessus.
+## Prérequis locaux
 
-```bash
-# 1. Créer le projet Laravel à la racine du monorepo (pas dans ce dossier api/ lui-même,
-#    qui deviendra le contenu du projet une fois les fichiers copiés).
-composer create-project laravel/laravel:^11.0 api-tmp
-cd api-tmp
+- PHP 8.2 ou supérieur ;
+- Composer ;
+- MySQL 8 via WAMP ;
+- Redis/Memurai ;
+- Meilisearch pour les tests de recherche réels ;
+- Node.js uniquement pour les outils des autres applications du monorepo.
 
-# 2. ÉTAPE CRITIQUE — sans elle, routes/api.php et Sanctum n'existent pas
-#    (voir docs/decisions/0003). Laravel 11 ne les installe plus par défaut.
-php artisan install:api
-# (peut demander confirmation pour installer des dépendances : acceptez)
+Les paiements, SMS, OCR, antivirus et préautorisations restent simulés par défaut en local et en
+test. Les drivers mock sont refusés en production. Les paiements réels restent suspendus par la
+décision [`0036`](../docs/decisions/0036-suspension-etape6-dependances-externes.md).
 
-# 3. Pest (le document maître demande explicitement des tests Pest, pas PHPUnit)
-composer require pestphp/pest pestphp/pest-plugin-laravel --dev --with-all-dependencies
-php artisan pest:install
+## Installation locale
 
-# 4. Larastan (analyse statique — Section C.1)
-composer require larastan/larastan --dev
-
-# 5. Copier PAR-DESSUS les fichiers de ce dépôt (bootstrap/app.php, app/, routes/api.php,
-#    database/migrations/, tests/Feature/ApiResponseFormatTest.php, .env.example,
-#    pint.json, phpstan.neon) — vous pouvez tout écraser sans rien perdre, le
-#    bootstrap/app.php fourni inclut déjà ce que install:api aurait généré.
-cp -r ../api/. .   # ajustez le chemin selon où vous avez extrait le zip
-cd ..
-rm -rf api && mv api-tmp api
-
-# 6. Configuration
-cd api
-cp .env.example .env
+```powershell
+cd C:\wamp64\www\immoafricatest\immoafrica\api
+composer install
+Copy-Item .env.example .env
 php artisan key:generate
-# éditez .env : lancez `docker compose up -d` à la racine du monorepo pour
-# obtenir MySQL/Redis/Meilisearch sans rien installer nativement.
-
-# 7. Migrations — testez l'index spatial ISOLÉMENT en premier (voir docs/decisions/0004) :
-php artisan migrate --path=database/migrations/2026_08_15_000005_add_spatial_index_to_listings_table.php
-# si ça passe (ou même si ça échoue — l'app reste fonctionnelle sans, voir la décision 0004) :
 php artisan migrate
-
-# 8. Vérifier la chaîne qualité
-./vendor/bin/pint
-./vendor/bin/phpstan analyse
-php artisan test
-php artisan serve
-curl http://localhost:8000/api/v1/ping
 ```
 
-## Prérequis
+Configurer ensuite MySQL, Redis, Meilisearch, les disques de fichiers et les variables métier dans
+`.env`. Ne jamais mettre de secret dans Git.
 
-PHP 8.3, Composer, MySQL 8 (ou via `docker compose up -d` à la racine), Redis, Node 20+ (pour `web/`
-et `mobile/`, pas pour `api/`).
+## Développement
 
-## Ce que contient ce dossier à ce stade (Étape 0)
+```powershell
+php artisan serve
+php artisan queue:work --tries=3
+php artisan schedule:work
+```
 
-- 16 fichiers de migration (`database/migrations/`) : 15 tables métier (dont `users`, complétée par
-  une migration séparée, jamais remplacée) + 1 migration isolée pour l'index spatial.
-- 15 modèles Eloquent squelettes (`app/Models/`) : `$fillable`, `$casts`, relations. Aucune logique
-  métier (score de fiabilité, Indice ImmoAfrica, machine à états...) — celle-ci arrive étape par
-  étape, en services dédiés et testés, jamais noyée dans un contrôleur.
-- Réponse JSON standard (`app/Http/Responses/ApiResponse.php`) branchée sur toutes les exceptions
-  API courantes dans `bootstrap/app.php`.
-- Deux limiteurs de débit nommés (`api`, `otp`) dans `AppServiceProvider`.
-- Un unique endpoint, `/api/v1/ping`, pour valider toute la chaîne (routage, réponse standard,
-  test Pest).
+L'endpoint de contrôle est `GET /api/v1/ping`.
 
-Voir `../docs/decisions/` pour le détail argumenté de chaque choix de schéma, et
-`../docs/sessions/etape-00-session01-20260815.md` pour le résumé de cette session.
+## Validation
+
+La commande Composer standard exécute Pint, PHPStan, Pest et Composer Audit :
+
+```powershell
+composer validate-backend
+```
+
+Commandes individuelles utiles :
+
+```powershell
+vendor\bin\pint --test
+vendor\bin\phpstan analyse --memory-limit=1G --no-progress
+php artisan test --compact
+composer audit --no-interaction
+php artisan route:list --path=api/v1
+php artisan schedule:list
+php artisan migrate:status
+php artisan payments:check-schema
+```
+
+La suite locale ne nécessite pas Meilisearch. Les tests qui l'utilisent affichent un skip explicite
+si le service n'est pas joignable. La suite Gemini nécessite `GEMINI_API_KEY`.
+
+## Paiements et scheduler
+
+Le `PaymentsServiceProvider` enregistre les routes de paiement, la policy, le limiteur de lecture
+et les traitements planifiés :
+
+- `RetryPendingPayments` toutes les cinq minutes ;
+- `payments:apply-late-penalties` quotidiennement à 06:00, de manière idempotente.
+
+Les montants sont calculés côté serveur. Une signature de webhook invalide est rejetée. La recette
+avec CinetPay sandbox, le séquestre bancaire et les flux sortants ne sont pas activés.
+
+## Données personnelles
+
+Les documents CNI sont stockés sur le disque privé et leurs chemins ne sont pas exposés par les
+ressources publiques. La rétention et la purge complète des documents restent à finaliser avant
+l'utilisation de documents réels. Voir [`AUDIT-BACKEND.md`](../docs/security/AUDIT-BACKEND.md).
+
+## Documentation de reprise
+
+- [`docs/sessions/backend-final/00-baseline.md`](../docs/sessions/backend-final/00-baseline.md)
+- [`docs/sessions/backend-final/02-matrice-couverture.md`](../docs/sessions/backend-final/02-matrice-couverture.md)
+- [`docs/recette/RECETTE-BOUT-EN-BOUT.md`](../docs/recette/RECETTE-BOUT-EN-BOUT.md)
+- [`docs/security/DONNEES-ET-CONTROLES.md`](../docs/security/DONNEES-ET-CONTROLES.md)
