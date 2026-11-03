@@ -56,11 +56,17 @@ class ProcessListingPhoto implements ShouldQueue
         $variants = [];
 
         foreach (self::VARIANTS as $name => $maxWidth) {
-            $image = Image::read($disk->get($this->originalKey))->scaleDown(width: $maxWidth);
+            $image = Image::read($disk->get($this->originalKey));
             $variantKey = $this->variantKey($name);
 
-            $disk->put($variantKey, (string) $image->toJpeg(quality: 78));
-            $variants["{$name}_url"] = $disk->url($variantKey);
+            try {
+                $scaled = $image->scaleDown(width: $maxWidth);
+                $disk->put($variantKey, (string) $scaled->toJpeg(quality: 78));
+                $variants["{$name}_url"] = $disk->url($variantKey);
+            } finally {
+                unset($scaled, $image);
+                gc_collect_cycles();
+            }
         }
 
         $this->updatePhotoEntry([...$variants, 'status' => 'processed']);

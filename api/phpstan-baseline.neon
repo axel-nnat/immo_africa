@@ -43,7 +43,7 @@ parameters:
 			path: app/Http/Controllers/Api/V1/RentPaymentController.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int, sequence\: int, amount\: int, penalty_amount\: int, total_due\: int, due_on\: non\-falsy\-string, status\: ''paid''\|''pending'', paid_at\: Carbon\\Carbon\|null\}, Closure\(App\\Models\\PaymentInstallment\)\: array\{id\: int, sequence\: int, amount\: int, penalty_amount\: int, total_due\: int, due_on\: non\-falsy\-string, status\: ''paid''\|''pending'', paid_at\: Carbon\\Carbon\|null\} given\.$#'
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, sequence\: int\<0, max\>, amount\: int\<0, max\>, penalty_amount\: int\<0, max\>, total_due\: int, due_on\: non\-falsy\-string, status\: ''paid''\|''pending'', paid_at\: Carbon\\Carbon\|null\}, Closure\(App\\Models\\PaymentInstallment\)\: array\{id\: int\<0, max\>, sequence\: int\<0, max\>, amount\: int\<0, max\>, penalty_amount\: int\<0, max\>, total_due\: int, due_on\: non\-falsy\-string, status\: ''paid''\|''pending'', paid_at\: Carbon\\Carbon\|null\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Payments/InstallmentPlanController.php
