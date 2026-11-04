@@ -71,7 +71,7 @@
             "Composer\\Config::disableProcessTimeout",
             "@php vendor/bin/pint --test",
             "@php vendor/bin/phpstan analyse --memory-limit=1G --no-progress",
-            "@php artisan test --compact",
+            "@php -d memory_limit=1G vendor/bin/pest --compact",
             "@composer audit --no-interaction"
         ]
     },
