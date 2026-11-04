@@ -40,3 +40,7 @@ blocage de restitution de caution, sans activer de fournisseur externe.
 - Tests `LeaseMediationTest` : 3 passés, 17 assertions ; PHPStan 0 erreur, Pint OK.
 - Limites restantes de ce sous-lot : rattachement partenaire, litiges réservation et test
   explicite de lecture médiateur des messages/paiements/photos à élargir.
+- Le garde-fou `NotificationAuditTest` a été mis à jour pour enregistrer
+  `DisputeStatusChangedNotification` (`0712332`).
+- Validation complète après correction : `609` tests passés, `4` ignorés, `1 874` assertions,
+  Pint OK, PHPStan 0 erreur et Composer Audit sans avis.
