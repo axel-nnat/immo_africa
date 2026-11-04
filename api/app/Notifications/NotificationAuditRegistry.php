@@ -6,6 +6,7 @@ namespace App\Notifications;
 
 use App\Models\Booking;
 use App\Models\Conversation;
+use App\Models\Dispute;
 use App\Models\Lease;
 use App\Models\Listing;
 use App\Models\Message;
@@ -42,9 +43,11 @@ final class NotificationAuditRegistry
             'conversation_id' => 1,
         ]);
         $savedSearch = self::model(SavedSearch::class, ['name' => 'Appartement Douala']);
+        $dispute = self::model(Dispute::class, ['id' => 1]);
 
         return [
             BookingReviewReminderNotification::class => new BookingReviewReminderNotification($booking, 1),
+            DisputeStatusChangedNotification::class => new DisputeStatusChangedNotification($dispute, 'in_progress'),
             HumanHandoffNeededNotification::class => new HumanHandoffNeededNotification($conversation),
             LatePaymentAlertNotification::class => new LatePaymentAlertNotification($rentPayment),
             ListingModerationDecisionNotification::class => new ListingModerationDecisionNotification(
