@@ -37,6 +37,7 @@ class DisputeService
                 'respondent_id' => collect($parties)->first(fn (int $id): bool => $id !== $openedBy->id),
                 'reason' => $reason,
                 'status' => DisputeStatus::Open,
+                'escalation_due_at' => now()->addHours((int) config('immoafrica.dispute_escalation_hours', 72)),
             ]);
 
             DisputeAudit::create([
@@ -48,7 +49,10 @@ class DisputeService
             ]);
 
             if ($disputable instanceof LeaseTermination) {
-                $disputable->update(['deposit_return_status' => 'disputed']);
+                $disputable->update([
+                    'deposit_return_status' => 'disputed',
+                    'dispute_started_at' => now(),
+                ]);
                 $disputable->lease()->update(['status' => 'disputed']);
             }
 
@@ -56,8 +60,13 @@ class DisputeService
         });
     }
 
-    public function transition(Dispute $dispute, User $actor, DisputeStatus $target): Dispute
-    {
+    public function transition(
+        Dispute $dispute,
+        User $actor,
+        DisputeStatus $target,
+        ?string $outcome = null,
+        ?int $retainedAmount = null,
+    ): Dispute {
         $allowed = match ($dispute->status) {
             DisputeStatus::Open => [DisputeStatus::InProgress, DisputeStatus::Escalated],
             DisputeStatus::InProgress => [DisputeStatus::Resolved, DisputeStatus::Escalated],
@@ -69,13 +78,26 @@ class DisputeService
             throw ValidationException::withMessages(['status' => 'Cette transition de litige est interdite.']);
         }
 
-        return DB::transaction(function () use ($dispute, $actor, $target): Dispute {
+        if ($target === DisputeStatus::Resolved && $outcome === null) {
+            throw ValidationException::withMessages(['resolution_outcome' => 'L’issue de la résolution est obligatoire.']);
+        }
+
+        if ($retainedAmount !== null && $retainedAmount > $this->maximumRetainedAmount($dispute)) {
+            throw ValidationException::withMessages(['retained_amount' => 'Le montant retenu ne peut pas dépasser la caution concernée.']);
+        }
+
+        return DB::transaction(function () use ($dispute, $actor, $target, $outcome, $retainedAmount): Dispute {
             $from = $dispute->status;
             $dispute->update([
                 'status' => $target,
+                'resolution_outcome' => $outcome,
+                'retained_amount' => $retainedAmount ?? 0,
                 'resolved_at' => $target === DisputeStatus::Resolved ? now() : null,
                 'escalated_at' => $target === DisputeStatus::Escalated ? now() : $dispute->escalated_at,
             ]);
+            if ($target === DisputeStatus::Resolved && $dispute->disputable instanceof LeaseTermination) {
+                $dispute->disputable->update(['dispute_resolved_at' => now()]);
+            }
             DisputeAudit::create([
                 'dispute_id' => $dispute->id,
                 'actor_id' => $actor->id,
@@ -102,6 +124,18 @@ class DisputeService
                 DisputeStatus::Escalated,
             ]))
             ->exists();
+    }
+
+    public function maximumRetainedAmount(Dispute $dispute): int
+    {
+        if ($dispute->disputable instanceof LeaseTermination) {
+            /** @var Lease $lease */
+            $lease = $dispute->disputable->lease;
+
+            return (int) $lease->deposit_amount;
+        }
+
+        return 0;
     }
 
     /** @return list<int> */

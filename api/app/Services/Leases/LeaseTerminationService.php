@@ -62,6 +62,7 @@ class LeaseTerminationService
         $termination->update([
             'move_out_photos' => $photos,
             'move_out_inspected_at' => now(),
+            'deposit_deadline_at' => now()->addDays(7),
             'deposit_deduction_amount' => $deductionAmount,
             'deduction_reason' => $deductionReason,
         ]);

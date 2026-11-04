@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\DepositReturnStatus;
 use App\Enums\TerminationInitiator;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +17,7 @@ class LeaseTermination extends Model
     protected $fillable = [
         'lease_id', 'initiated_by', 'notice_given_at', 'effective_date',
         'move_out_photos', 'move_out_inspected_at',
+        'deposit_deadline_at', 'dispute_started_at', 'dispute_resolved_at',
         'deposit_deduction_amount', 'deduction_reason',
         'deposit_return_status', 'deposit_returned_at',
     ];
@@ -27,6 +29,9 @@ class LeaseTermination extends Model
         'effective_date' => 'date',
         'move_out_photos' => 'array',
         'move_out_inspected_at' => 'datetime',
+        'deposit_deadline_at' => 'datetime',
+        'dispute_started_at' => 'datetime',
+        'dispute_resolved_at' => 'datetime',
         'deposit_returned_at' => 'datetime',
         'deposit_deduction_amount' => 'integer',
     ];
@@ -48,6 +53,17 @@ class LeaseTermination extends Model
             return null;
         }
 
-        return $this->move_out_inspected_at->diffInDays($this->deposit_returned_at) <= 7;
+        return $this->deposit_returned_at <= $this->depositDeadlineAt();
+    }
+
+    public function depositDeadlineAt(): Carbon
+    {
+        $deadline = ($this->deposit_deadline_at ?: $this->move_out_inspected_at->copy()->addDays(7))->copy();
+
+        if ($this->dispute_started_at && $this->dispute_resolved_at) {
+            $deadline->addSeconds($this->dispute_started_at->diffInSeconds($this->dispute_resolved_at));
+        }
+
+        return $deadline;
     }
 }

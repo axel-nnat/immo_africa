@@ -16,6 +16,8 @@ class TransitionDisputeRequest extends FormRequest
     {
         return [
             'status' => ['required', Rule::in(['in_progress', 'resolved', 'escalated'])],
+            'resolution_outcome' => ['required_if:status,resolved', Rule::in(['tenant', 'landlord', 'shared'])],
+            'retained_amount' => ['nullable', 'integer', 'min:0'],
         ];
     }
 }

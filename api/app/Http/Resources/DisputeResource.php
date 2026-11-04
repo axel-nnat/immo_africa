@@ -9,6 +9,7 @@ use App\Models\DisputeAudit;
 use App\Models\Lease;
 use App\Models\LeaseTermination;
 use App\Models\Listing;
+use App\Models\Payment;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -30,6 +31,8 @@ class DisputeResource extends JsonResource
             'mediator_id' => $this->mediator_id,
             'reason' => $this->reason,
             'status' => $this->status->value,
+            'resolution_outcome' => $this->resolution_outcome,
+            'retained_amount' => $this->retained_amount,
             'resolved_at' => $this->resolved_at?->toIso8601String(),
             'escalated_at' => $this->escalated_at?->toIso8601String(),
             'audits' => $this->whenLoaded('audits', fn () => $audits->map(fn (DisputeAudit $audit) => [
@@ -83,11 +86,15 @@ class DisputeResource extends JsonResource
                 ->get()
                 ->flatMap(fn (Conversation $conversation) => $conversation->messages)
                 ->values();
+            $payments = Payment::query()
+                ->where('payable_type', $booking->getMorphClass())
+                ->where('payable_id', $booking->id)
+                ->get();
 
             return [
                 'booking_id' => $booking->id,
                 'messages' => $messages,
-                'payments' => [],
+                'payments' => $payments,
                 'move_out_photos' => [],
             ];
         }

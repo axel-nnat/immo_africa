@@ -7,9 +7,11 @@ use App\Exceptions\DepositReturnBlockedException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Disputes\TransitionDisputeRequest;
 use App\Http\Resources\DisputeResource;
+use App\Models\Booking;
 use App\Models\Dispute;
 use App\Models\Lease;
 use App\Models\LeaseTermination;
+use App\Models\Listing;
 use App\Services\Disputes\DisputeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,6 +43,20 @@ class DisputeController extends Controller
         return response()->json(['success' => true, 'data' => new DisputeResource($dispute)], 201);
     }
 
+    public function openForBooking(Request $request, Booking $booking): JsonResponse
+    {
+        /** @var Listing $listing */
+        $listing = $booking->listing;
+        if (! in_array($request->user()->id, [$booking->seeker_id, $listing->owner_id], true)) {
+            return $this->forbidden();
+        }
+
+        $request->validate(['reason' => ['required', 'string', 'min:10', 'max:2000']]);
+        $dispute = $this->disputes->open($booking, $request->user(), $request->string('reason')->toString());
+
+        return response()->json(['success' => true, 'data' => new DisputeResource($dispute)], 201);
+    }
+
     public function transition(TransitionDisputeRequest $request, Dispute $dispute): DisputeResource|JsonResponse
     {
         if (! $request->user()->can('transition', $dispute)) {
@@ -51,6 +67,8 @@ class DisputeController extends Controller
             $dispute,
             $request->user(),
             DisputeStatus::from($request->string('status')->toString()),
+            $request->input('resolution_outcome'),
+            $request->has('retained_amount') ? $request->integer('retained_amount') : null,
         );
 
         return response()->json([

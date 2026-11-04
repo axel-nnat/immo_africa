@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'dispute_escalation_hours' => (int) env('DISPUTE_ESCALATION_HOURS', 72),
     'conversation_retention_months' => (int) env('CONVERSATION_RETENTION_MONTHS', 12),
 
     // Proposition à valider juridiquement avant l'utilisation de vraies CNI.

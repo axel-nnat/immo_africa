@@ -2,6 +2,7 @@
 
 use App\Console\Commands\CheckSavedSearches;
 use App\Console\Commands\CompleteBookings;
+use App\Console\Commands\EscalateOverdueDisputes;
 use App\Console\Commands\ExpireBookings;
 use App\Console\Commands\ProcessConversationRetention;
 use App\Console\Commands\PurgeExpiredCniDocuments;
@@ -34,4 +35,7 @@ Schedule::command(ProcessConversationRetention::class)
     ->withoutOverlapping();
 Schedule::command(PurgeExpiredCniDocuments::class)
     ->dailyAt('02:30')
+    ->withoutOverlapping();
+Schedule::command(EscalateOverdueDisputes::class)
+    ->hourly()
     ->withoutOverlapping();

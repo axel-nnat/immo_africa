@@ -44,3 +44,22 @@ blocage de restitution de caution, sans activer de fournisseur externe.
   `DisputeStatusChangedNotification` (`0712332`).
 - Validation complète après correction : `609` tests passés, `4` ignorés, `1 874` assertions,
   Pint OK, PHPStan 0 erreur et Composer Audit sans avis.
+
+## Reprise n°4 — 2026-11-04
+
+- Cadrage bêta fermée Douala : indice de quartiers, valorisation, recommandation,
+  prédiction, abonnements et tableaux de bord sont reportés en V1 dans `docs/roadmap-v1.md`.
+- Vérification fonctionnelle de `DisputeResource` : le dossier médiateur renvoie les messages,
+  les paiements et les photos réels, avec test dédié.
+- Médiation étendue aux réservations ; un seul litige actif par dossier, motif obligatoire,
+  tiers refusé et transitions contrôlées.
+- Résolution métier ajoutée avec issue `tenant` / `landlord` / `shared` et montant retenu
+  plafonné à la caution ; aucun partage automatique de fonds n'est décidé sans validation métier.
+- Suspension du délai : état des lieux le 4 novembre, litige du 6 au 9 novembre, échéance
+  exacte décalée du 11 au 14 novembre ; escalade automatique configurable et planifiée.
+- Tests ciblés de reprise n°4 : 7 passés, 31 assertions.
+- Validation globale du sous-lot médiation : `613` tests passés, `4` ignorés, `1 888`
+  assertions, Pint OK, PHPStan 0 erreur et Composer Audit sans avis.
+
+Prochaine action : finaliser le sous-lot partenaires minimal puis le conseiller conversationnel
+structuré ; les drivers réels restent désactivés et les intégrations externes bloquées.

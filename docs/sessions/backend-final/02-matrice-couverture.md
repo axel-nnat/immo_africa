@@ -20,10 +20,10 @@ signifie que le moteur existe mais qu'une dépendance, une recette ou une surfac
 | Baux et résiliation | services Lease, `LeaseTerminationController`, `DisputeService` | suites Leases, `LeaseMediationTest` | PARTIEL — médiation bail et blocage caution implémentés ; dossier réservation, lecture médiateur complète et partner assignment restent à couvrir |
 | Paiements et échéanciers | CinetPay, webhook, `EscrowService`, installments | suites Payments | PARTIEL / BLOQUÉ EXTERNE pour le réel |
 | Notifications | canaux SMS, Push, WhatsApp | suites Notifications | PARTIEL : fournisseurs mock |
-| Agent, mandats, agenda, leads | aucun parcours API complet confirmé | aucun parcours complet confirmé | ABSENT |
-| IA conversationnelle et moteurs avancés | providers IA et FAQ bot | tests providers/FAQ | PARTIEL |
-| Indice de développement des quartiers | aucun service complet confirmé | aucun test confirmé | ABSENT |
-| Tableaux de bord et abonnements | aucune surface complète confirmée | aucun parcours complet confirmé | ABSENT |
+| Agent, mandats, agenda, leads | certification et portefeuille à compléter | aucun parcours complet confirmé | PARTIEL — version réduite bêta ; agenda/mandats/synchronisation reportés V1 |
+| IA conversationnelle et moteurs avancés | providers IA et FAQ bot | tests providers/FAQ | PARTIEL — extraction structurée bêta à compléter ; valorisation/recommandation/prédiction reportées V1 |
+| Indice de développement des quartiers | — | — | REPORTÉ V1 — données réelles non disponibles |
+| Tableaux de bord et abonnements | — | — | REPORTÉ V1 — grille métier et facturation à valider |
 | Partenaires et médiation | `Dispute`, `DisputeAudit`, `DisputeController`, `DisputePolicy` | `LeaseMediationTest` | PARTIEL — litige bail implémenté ; partenaires, médiation réservation et lecture complète des messages/paiements restent à faire |
 | Purge conversations et rétention CNI | `ConversationRetentionService`, commandes de retention, config CNI | `ConversationRetentionTest`, `CniRetentionTest` | COMPLET en simulation — durée CNI à valider juridiquement et legal hold à intégrer à la médiation |
 

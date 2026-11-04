@@ -22,12 +22,17 @@ class Dispute extends Model
         'mediator_id',
         'reason',
         'status',
+        'escalation_due_at',
+        'resolution_outcome',
+        'retained_amount',
         'resolved_at',
         'escalated_at',
     ];
 
     protected $casts = [
         'status' => DisputeStatus::class,
+        'escalation_due_at' => 'datetime',
+        'retained_amount' => 'integer',
         'resolved_at' => 'datetime',
         'escalated_at' => 'datetime',
     ];
@@ -65,6 +70,11 @@ class Dispute extends Model
     public function isActive(): bool
     {
         return $this->status->isActive();
+    }
+
+    public function isEscalationDue(): bool
+    {
+        return $this->isActive() && $this->escalation_due_at?->isPast();
     }
 
     public function involves(User $user): bool

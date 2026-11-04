@@ -73,6 +73,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/lease-terminations/{leaseTermination}/return-deposit', [LeaseTerminationController::class, 'finalizeReturn']);
         Route::post('/lease-terminations/{leaseTermination}/dispute', [DisputeController::class, 'openForTermination']);
         Route::post('/lease-terminations/{leaseTermination}/disputes', [DisputeController::class, 'openForTermination']);
+        Route::post('/bookings/{booking}/disputes', [DisputeController::class, 'openForBooking']);
         Route::get('/disputes/{dispute}', [DisputeController::class, 'show']);
         Route::post('/disputes/{dispute}/status', [DisputeController::class, 'transition']);
 
