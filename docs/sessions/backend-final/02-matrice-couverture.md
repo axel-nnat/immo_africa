@@ -1,6 +1,6 @@
 # Matrice de couverture backend
 
-Date de l'audit : 2026-11-03
+Date de l'audit : 2026-11-04
 
 Statut : `COMPLET` signifie que code, route, autorisation et test ont été retrouvés. `PARTIEL`
 signifie que le moteur existe mais qu'une dépendance, une recette ou une surface métier manque.
@@ -10,14 +10,14 @@ signifie que le moteur existe mais qu'une dépendance, une recette ou une surfac
 |---|---|---|---|
 | Bootstrap, réponse JSON, erreurs API | `bootstrap/app.php`, `ApiResponse` | `ApiResponseFormatTest` | COMPLET |
 | OTP et authentification | `AuthController`, `OtpService` | `RequestOtpTest`, `VerifyOtpTest`, `OtpServiceTest` | COMPLET |
-| Profils, rôles, CNI | `ProfileController`, `DocumentController`, contracts OCR/antivirus | `RegisterTest`, `DocumentUploadTest`, `CniReviewTest` | PARTIEL |
+| Profils, rôles, CNI | `ProfileController`, `DocumentController`, `PurgeExpiredCniDocuments`, contracts OCR/antivirus | `RegisterTest`, `DocumentUploadTest`, `CniReviewTest`, `CniRetentionTest` | PARTIEL — drivers réels et validation juridique de la durée externes |
 | Annonces, médias, inspection | contrôleurs Listing, médias, inspection | suites Listing et Inspection | COMPLET |
 | Modération et SLA | `ListingModerationService`, `ModerationSlaService` | suites Admin et SLA | COMPLET |
 | Recherche et alertes | `ListingSearchService`, `SavedSearchMatchingService` | tests conditionnels Meilisearch | PARTIEL |
-| Messagerie et masquage | services Conversation/Message | suites Chat | COMPLET |
+| Messagerie et masquage | services Conversation/Message, `ConversationRetentionService` | suites Chat, `ConversationRetentionTest` | COMPLET pour l'accès et la rétention simulée |
 | Réservations courte durée | `BookingService`, QR, états | suites Bookings | COMPLET en simulation |
 | Candidatures | `ApplicationController`, state machine | suites Applications | COMPLET |
-| Baux et résiliation | services Lease | suites Leases | PARTIEL |
+| Baux et résiliation | services Lease, `LeaseTerminationController` | suites Leases | PARTIEL — médiation et blocage de caution à implémenter |
 | Paiements et échéanciers | CinetPay, webhook, `EscrowService`, installments | suites Payments | PARTIEL / BLOQUÉ EXTERNE pour le réel |
 | Notifications | canaux SMS, Push, WhatsApp | suites Notifications | PARTIEL : fournisseurs mock |
 | Agent, mandats, agenda, leads | aucun parcours API complet confirmé | aucun parcours complet confirmé | ABSENT |
@@ -25,7 +25,7 @@ signifie que le moteur existe mais qu'une dépendance, une recette ou une surfac
 | Indice de développement des quartiers | aucun service complet confirmé | aucun test confirmé | ABSENT |
 | Tableaux de bord et abonnements | aucune surface complète confirmée | aucun parcours complet confirmé | ABSENT |
 | Partenaires et médiation | aucune surface complète confirmée | aucun parcours complet confirmé | ABSENT |
-| Purge conversations et rétention CNI | aucune politique complète confirmée | pas de test de purge complet | ABSENT |
+| Purge conversations et rétention CNI | `ConversationRetentionService`, commandes de retention, config CNI | `ConversationRetentionTest`, `CniRetentionTest` | COMPLET en simulation — durée CNI à valider juridiquement et legal hold à intégrer à la médiation |
 
 ## Règles chiffrées déjà couvertes
 

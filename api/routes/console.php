@@ -3,6 +3,8 @@
 use App\Console\Commands\CheckSavedSearches;
 use App\Console\Commands\CompleteBookings;
 use App\Console\Commands\ExpireBookings;
+use App\Console\Commands\ProcessConversationRetention;
+use App\Console\Commands\PurgeExpiredCniDocuments;
 use App\Console\Commands\SendBookingReviewReminders;
 use App\Console\Commands\WatchModerationSla;
 use App\Jobs\ExpireBoostOrders;
@@ -26,4 +28,10 @@ Schedule::command(SendBookingReviewReminders::class)
     ->withoutOverlapping();
 Schedule::command(WatchModerationSla::class)
     ->cron('*/'.(int) config('moderation.watch_interval_minutes', 10).' * * * *')
+    ->withoutOverlapping();
+Schedule::command(ProcessConversationRetention::class)
+    ->dailyAt('02:00')
+    ->withoutOverlapping();
+Schedule::command(PurgeExpiredCniDocuments::class)
+    ->dailyAt('02:30')
     ->withoutOverlapping();

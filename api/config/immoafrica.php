@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'conversation_retention_months' => (int) env('CONVERSATION_RETENTION_MONTHS', 12),
+
+    // Proposition à valider juridiquement avant l'utilisation de vraies CNI.
+    'cni_retention_months' => (int) env('CNI_RETENTION_MONTHS', 60),
 
     /*
     |--------------------------------------------------------------------------

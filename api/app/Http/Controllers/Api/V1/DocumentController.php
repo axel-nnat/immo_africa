@@ -38,6 +38,7 @@ class DocumentController extends Controller
 
         $frontFile = $request->file('cni_front');
         $backFile = $request->file('cni_back');
+        $previousPaths = $user->cni_document_paths ?? [];
 
         $frontPath = $frontFile->storeAs("cni/{$user->id}", $frontFile->getClientOriginalName(), 'local');
         $backPath = $backFile->storeAs("cni/{$user->id}", $backFile->getClientOriginalName(), 'local');
@@ -70,6 +71,7 @@ class DocumentController extends Controller
         }
 
         $user->save();
+        Storage::disk('local')->delete($previousPaths);
         $this->reliabilityScoreService->refreshAndPersist($user);
 
         $message = $result->successful

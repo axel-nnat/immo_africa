@@ -29,6 +29,9 @@ class Conversation extends Model
         'participant_two_id',
         'phone_numbers_revealed_at',
         'last_message_at',
+        'archived_at',
+        'purge_requested_at',
+        'purged_at',
     ];
 
     protected function casts(): array
@@ -36,6 +39,9 @@ class Conversation extends Model
         return [
             'phone_numbers_revealed_at' => 'datetime',
             'last_message_at' => 'datetime',
+            'archived_at' => 'datetime',
+            'purge_requested_at' => 'datetime',
+            'purged_at' => 'datetime',
         ];
     }
 

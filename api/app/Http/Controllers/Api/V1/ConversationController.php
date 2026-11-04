@@ -9,12 +9,16 @@ use App\Http\Requests\Chat\StoreConversationRequest;
 use App\Http\Resources\Chat\ConversationResource;
 use App\Models\Conversation;
 use App\Models\User;
+use App\Services\Chat\ConversationRetentionService;
 use App\Services\Chat\ConversationService;
 use Illuminate\Http\Request;
 
 class ConversationController extends Controller
 {
-    public function __construct(private readonly ConversationService $conversations) {}
+    public function __construct(
+        private readonly ConversationService $conversations,
+        private readonly ConversationRetentionService $retention,
+    ) {}
 
     public function index(Request $request)
     {
@@ -64,5 +68,22 @@ class ConversationController extends Controller
         }
 
         return new ConversationResource($conversation->load(['participantOne', 'participantTwo']));
+    }
+
+    public function requestPurge(Request $request, Conversation $conversation)
+    {
+        if (! $request->user()->can('requestPurge', $conversation)) {
+            return response()->json(['message' => "Vous n'avez pas accès à cette conversation."], 403);
+        }
+
+        $conversation = $this->retention->requestPurge($conversation);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $conversation->id,
+                'purge_requested_at' => $conversation->purge_requested_at,
+            ],
+        ], 202);
     }
 }

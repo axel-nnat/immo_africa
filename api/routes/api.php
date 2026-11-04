@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\LeaseTerminationController;
+use App\Http\Controllers\Api\V1\LegalContentController;
 use App\Http\Controllers\Api\V1\ListingController;
 use App\Http\Controllers\Api\V1\ListingInspectionController;
 use App\Http\Controllers\Api\V1\ListingMediaController;
@@ -110,6 +111,7 @@ Route::prefix('v1')->group(function () {
         // Étape 4, Lot 4A — Messagerie chiffrée (Décision 0024).
         Route::get('/conversations', [ConversationController::class, 'index']);
         Route::get('/conversations/{conversation}', [ConversationController::class, 'show']);
+        Route::delete('/conversations/{conversation}', [ConversationController::class, 'requestPurge']);
         Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index']);
 
         Route::middleware('throttle:conversations')->group(function () {
@@ -141,4 +143,5 @@ Route::prefix('v1')->group(function () {
     // visibilité d'un résultat de recherche ne dépend jamais de qui
     // regarde, seulement de listing.status = published.
     Route::get('/search', [SearchController::class, 'index']);
+    Route::get('/legal/intermediary', [LegalContentController::class, 'intermediary']);
 });

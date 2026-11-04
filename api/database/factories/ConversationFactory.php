@@ -24,6 +24,9 @@ class ConversationFactory extends Factory
             'participant_two_id' => User::factory(),
             'phone_numbers_revealed_at' => null,
             'last_message_at' => null,
+            'archived_at' => null,
+            'purge_requested_at' => null,
+            'purged_at' => null,
         ];
     }
 

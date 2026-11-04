@@ -16,3 +16,16 @@
 
 Prochaine action : poursuivre la matrice sur les domaines encore partiels (rétention CNI, purge,
 agent, partenaires, tableaux de bord et intégrations externes) sans activer de paiement réel.
+
+## 2026-11-04
+
+- Vérification de reprise n°3 : branche `chore/backend-finalization`, état du dépôt et preuves
+  B/C/D/G/H/I/J/K/L consignés dans `03-verification-reprise.md`.
+- Rétention CNI documentée comme **PROPOSITION À VALIDER JURIDIQUEMENT** ; la purge conserve
+  le statut vérifié et les données comptables, avec legal hold à intégrer au futur modèle de litige.
+- Lot retention/contenu légal validé : `606` tests passés, `4` ignorés, `1 853` assertions,
+  PHPStan 0 erreur, Pint OK et Composer Audit propre.
+- Point de retour demandé : tag local `backend-final-checkpoint-3` posé après le commit du lot.
+
+Prochaine action : implémenter le modèle de litige, le journal d'audit, le rôle médiateur et le
+blocage de restitution de caution, sans activer de fournisseur externe.
