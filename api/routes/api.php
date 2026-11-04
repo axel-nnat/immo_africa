@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\V1\Admin\CniReviewController;
 use App\Http\Controllers\Api\V1\Admin\ListingModerationController;
+use App\Http\Controllers\Api\V1\AdvisorController;
+use App\Http\Controllers\Api\V1\AgentController;
 use App\Http\Controllers\Api\V1\ApplicationController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BookingController;
@@ -16,6 +18,7 @@ use App\Http\Controllers\Api\V1\ListingController;
 use App\Http\Controllers\Api\V1\ListingInspectionController;
 use App\Http\Controllers\Api\V1\ListingMediaController;
 use App\Http\Controllers\Api\V1\MessageController;
+use App\Http\Controllers\Api\V1\PartnerController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\SavedSearchController;
 use App\Http\Controllers\Api\V1\SearchController;
@@ -52,6 +55,15 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/agents/me/certification', [AgentController::class, 'submitCertification']);
+        Route::post('/admin/agents/{user}/certification', [AgentController::class, 'review'])->middleware('can:access-admin');
+        Route::post('/advisor/advise', [AdvisorController::class, 'advise'])->middleware('throttle:api');
+        Route::get('/partners', [PartnerController::class, 'index']);
+        Route::middleware('can:access-admin')->prefix('admin/partners')->group(function () {
+            Route::post('/', [PartnerController::class, 'store']);
+            Route::put('/{partner}', [PartnerController::class, 'update']);
+            Route::post('/assign', [PartnerController::class, 'assign']);
+        });
         Route::get('/bookings', [BookingController::class, 'index']);
         Route::post('/bookings', [BookingController::class, 'store'])->middleware('throttle:bookings-create');
         Route::post('/bookings/verify-qr', [BookingController::class, 'verifyQr'])->middleware('throttle:bookings-qr-verify');
@@ -74,6 +86,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/lease-terminations/{leaseTermination}/dispute', [DisputeController::class, 'openForTermination']);
         Route::post('/lease-terminations/{leaseTermination}/disputes', [DisputeController::class, 'openForTermination']);
         Route::post('/bookings/{booking}/disputes', [DisputeController::class, 'openForBooking']);
+        Route::post('/bookings/{booking}/disputes/evidence', [DisputeController::class, 'uploadEvidence']);
         Route::get('/disputes/{dispute}', [DisputeController::class, 'show']);
         Route::post('/disputes/{dispute}/status', [DisputeController::class, 'transition']);
 

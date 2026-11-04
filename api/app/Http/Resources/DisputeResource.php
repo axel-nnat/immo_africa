@@ -33,6 +33,7 @@ class DisputeResource extends JsonResource
             'status' => $this->status->value,
             'resolution_outcome' => $this->resolution_outcome,
             'retained_amount' => $this->retained_amount,
+            'refund_amount' => $this->refundAmount(),
             'resolved_at' => $this->resolved_at?->toIso8601String(),
             'escalated_at' => $this->escalated_at?->toIso8601String(),
             'audits' => $this->whenLoaded('audits', fn () => $audits->map(fn (DisputeAudit $audit) => [
@@ -91,14 +92,35 @@ class DisputeResource extends JsonResource
                 ->where('payable_id', $booking->id)
                 ->get();
 
+            /** @var array<int, array<string, mixed>> $photos */
+            $photos = $booking->dispute_evidence_photos ?? [];
+
             return [
                 'booking_id' => $booking->id,
                 'messages' => $messages,
                 'payments' => $payments,
-                'move_out_photos' => $booking->dispute_evidence_photos ?? [],
+                'move_out_photos' => array_map(fn (array $photo) => [
+                    'id' => $photo['id'] ?? null,
+                    'original_name' => $photo['original_name'] ?? null,
+                    'mime_type' => $photo['mime_type'] ?? null,
+                    'size' => $photo['size'] ?? null,
+                    'url' => $photo['url'] ?? null,
+                ], $photos),
             ];
         }
 
         return [];
+    }
+
+    private function refundAmount(): ?int
+    {
+        if ($this->retained_amount === null || ! $this->disputable instanceof LeaseTermination) {
+            return null;
+        }
+
+        /** @var Lease $lease */
+        $lease = $this->disputable->lease;
+
+        return max(0, (int) $lease->deposit_amount - (int) $this->retained_amount);
     }
 }

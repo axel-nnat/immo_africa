@@ -10,6 +10,7 @@ use App\Models\Dispute;
 use App\Models\Lease;
 use App\Models\Listing;
 use App\Models\Message;
+use App\Models\Partner;
 use App\Models\RentPayment;
 use App\Models\SavedSearch;
 use App\Notifications\Contracts\CriticalNotification;
@@ -44,10 +45,12 @@ final class NotificationAuditRegistry
         ]);
         $savedSearch = self::model(SavedSearch::class, ['name' => 'Appartement Douala']);
         $dispute = self::model(Dispute::class, ['id' => 1]);
+        $partner = self::model(Partner::class, ['name' => 'Partenaire de démonstration']);
 
         return [
             BookingReviewReminderNotification::class => new BookingReviewReminderNotification($booking, 1),
             DisputeStatusChangedNotification::class => new DisputeStatusChangedNotification($dispute, 'in_progress'),
+            PartnerAssignedNotification::class => new PartnerAssignedNotification($partner),
             HumanHandoffNeededNotification::class => new HumanHandoffNeededNotification($conversation),
             LatePaymentAlertNotification::class => new LatePaymentAlertNotification($rentPayment),
             ListingModerationDecisionNotification::class => new ListingModerationDecisionNotification(

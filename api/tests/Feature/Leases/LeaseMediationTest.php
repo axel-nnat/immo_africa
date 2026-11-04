@@ -15,8 +15,10 @@ use App\Models\User;
 use App\Notifications\DisputeStatusChangedNotification;
 use App\Services\Leases\LeaseTerminationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -87,6 +89,10 @@ it('ouvre un litige, bloque la restitution et la debloque apres resolution', fun
         ])
         ->assertOk()
         ->assertJsonPath('data.status', 'resolved');
+    $this->actingAs($mediator)
+        ->getJson("/api/v1/disputes/{$dispute->id}")
+        ->assertJsonPath('refund_amount', 200000)
+        ->assertJsonPath('retained_amount', 100000);
 
     $this->actingAs($lease->landlord)
         ->postJson("/api/v1/lease-terminations/{$termination->id}/return-deposit")
@@ -94,6 +100,38 @@ it('ouvre un litige, bloque la restitution et la debloque apres resolution', fun
         ->assertJsonPath('data.deposit_return_status', 'returned');
 
     Notification::assertSentTo($lease->tenant, DisputeStatusChangedNotification::class);
+});
+
+it('permet a une partie de televerser une preuve de reservation sans exposer son chemin', function () {
+    Storage::fake('local');
+    $owner = User::factory()->create(['role' => 'owner']);
+    $seeker = User::factory()->create(['role' => 'seeker']);
+    $listing = Listing::factory()->create(['owner_id' => $owner->id]);
+    $booking = Booking::factory()->create([
+        'listing_id' => $listing->id,
+        'seeker_id' => $seeker->id,
+    ]);
+    $photo = UploadedFile::fake()->image('preuve.jpg', 100, 100);
+
+    $response = $this->actingAs($seeker)->post(
+        "/api/v1/bookings/{$booking->id}/disputes/evidence",
+        ['photo' => $photo],
+    );
+
+    $response->assertCreated()
+        ->assertJsonPath('data.original_name', 'preuve.jpg')
+        ->assertJsonMissingPath('data.storage_key');
+    $evidenceId = $response->json('data.id');
+    $booking = $booking->fresh();
+    expect($booking->dispute_evidence_photos[0]['id'])->toBe($evidenceId);
+    Storage::disk('local')->assertExists($booking->dispute_evidence_photos[0]['storage_key']);
+
+    $this->actingAs(User::factory()->create(['role' => 'mediator']))
+        ->post("/api/v1/bookings/{$booking->id}/disputes/evidence", ['photo' => UploadedFile::fake()->image('other.jpg')])
+        ->assertForbidden();
+    $this->actingAs(User::factory()->create(['role' => 'seeker']))
+        ->post("/api/v1/bookings/{$booking->id}/disputes/evidence", ['photo' => UploadedFile::fake()->image('other.jpg')])
+        ->assertForbidden();
 });
 
 it('retourne au mediateur les messages paiements et photos reels du dossier', function () {
@@ -199,14 +237,20 @@ it('ouvre un litige de reservation et refuse le double litige ou le tiers', func
 
 it('retourne au mediateur les messages paiements et photos reels dune reservation', function () {
     Notification::fake();
+    Storage::fake('local');
     $owner = User::factory()->create(['role' => 'owner']);
     $seeker = User::factory()->create(['role' => 'seeker']);
     $listing = Listing::factory()->create(['owner_id' => $owner->id]);
     $booking = Booking::factory()->create([
         'listing_id' => $listing->id,
         'seeker_id' => $seeker->id,
-        'dispute_evidence_photos' => [['url' => 'https://example.test/booking-evidence.jpg']],
     ]);
+    $upload = $this->actingAs($seeker)->post(
+        "/api/v1/bookings/{$booking->id}/disputes/evidence",
+        ['photo' => UploadedFile::fake()->image('booking-evidence.jpg')],
+    );
+    $upload->assertCreated();
+    $booking = $booking->fresh();
     $conversation = Conversation::factory()->create([
         'listing_id' => $listing->id,
         'participant_one_id' => min($seeker->id, $owner->id),
@@ -236,7 +280,8 @@ it('retourne au mediateur les messages paiements et photos reels dune reservatio
 
     $this->actingAs($mediator)->getJson("/api/v1/disputes/{$dispute->id}")
         ->assertOk()
-        ->assertJsonPath('case_data.move_out_photos.0.url', 'https://example.test/booking-evidence.jpg')
+        ->assertJsonPath('case_data.move_out_photos.0.original_name', 'booking-evidence.jpg')
+        ->assertJsonMissingPath('case_data.move_out_photos.0.storage_key')
         ->assertJsonPath('case_data.messages.0.content', 'Preuve de réservation')
         ->assertJsonPath('case_data.payments.0.amount', 125000);
 
