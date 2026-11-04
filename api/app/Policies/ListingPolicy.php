@@ -76,6 +76,14 @@ class ListingPolicy
 
     private function agentCanCreate(User $user): bool
     {
-        return $user->agent_certification_status === 'certified';
+        if ($user->agent_certification_status !== 'certified') {
+            return false;
+        }
+
+        $activeCount = Listing::where('owner_id', $user->id)
+            ->where('status', ListingStatus::Published->value)
+            ->count();
+
+        return $activeCount < 100;
     }
 }

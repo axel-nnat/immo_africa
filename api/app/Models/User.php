@@ -49,6 +49,7 @@ class User extends Authenticatable
         'last_dispute_at' => 'datetime',
         'profile_completed_at' => 'datetime',
         'cni_document_paths' => 'array',
+        'agent_certification_documents' => 'array',
         'cni_number' => 'encrypted', // chiffrement au repos (Tome III 6.1) — fait à l'Étape 0
         'cni_review_status' => CniReviewStatus::class,
         'password' => 'hashed',
