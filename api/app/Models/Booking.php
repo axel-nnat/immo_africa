@@ -80,6 +80,7 @@ class Booking extends Model
         'payment_failed_at',
         'cancelled_at',
         'completed_at',
+        'dispute_evidence_photos',
         'idempotency_key',
     ];
 
@@ -110,6 +111,7 @@ class Booking extends Model
             'payment_failed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'completed_at' => 'datetime',
+            'dispute_evidence_photos' => 'array',
         ];
     }
 

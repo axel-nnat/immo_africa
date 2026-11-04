@@ -60,8 +60,19 @@ class LeaseTermination extends Model
     {
         $deadline = ($this->deposit_deadline_at ?: $this->move_out_inspected_at->copy()->addDays(7))->copy();
 
-        if ($this->dispute_started_at && $this->dispute_resolved_at) {
-            $deadline->addSeconds($this->dispute_started_at->diffInSeconds($this->dispute_resolved_at));
+        $disputes = $this->disputes()
+            ->whereNotNull('opened_at')
+            ->whereNotNull('resolved_at')
+            ->get();
+        $suspendedSeconds = 0;
+        foreach ($disputes as $disputeModel) {
+            /** @var Dispute $dispute */
+            $dispute = $disputeModel;
+            $suspendedSeconds += (int) $dispute->opened_at->diffInSeconds($dispute->resolved_at);
+        }
+
+        if ($suspendedSeconds > 0) {
+            $deadline->addSeconds($suspendedSeconds);
         }
 
         return $deadline;

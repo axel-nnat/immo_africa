@@ -9,6 +9,7 @@ use App\Models\Dispute;
 use App\Models\Lease;
 use App\Models\Listing;
 use App\Models\Message;
+use App\Models\Payment;
 use App\Models\RentPayment;
 use App\Models\User;
 use App\Notifications\DisputeStatusChangedNotification;
@@ -175,7 +176,11 @@ it('ouvre un litige de reservation et refuse le double litige ou le tiers', func
     $owner = User::factory()->create(['role' => 'owner']);
     $seeker = User::factory()->create(['role' => 'seeker']);
     $listing = Listing::factory()->create(['owner_id' => $owner->id]);
-    $booking = Booking::factory()->create(['listing_id' => $listing->id, 'seeker_id' => $seeker->id]);
+    $booking = Booking::factory()->create([
+        'listing_id' => $listing->id,
+        'seeker_id' => $seeker->id,
+        'dispute_evidence_photos' => [['url' => 'https://example.test/booking-evidence.jpg']],
+    ]);
     $other = User::factory()->create(['role' => 'seeker']);
 
     $this->actingAs($seeker)
@@ -190,6 +195,53 @@ it('ouvre un litige de reservation et refuse le double litige ou le tiers', func
     $this->actingAs($other)
         ->postJson("/api/v1/bookings/{$booking->id}/disputes", ['reason' => 'Tentative tierce suffisamment longue.'])
         ->assertForbidden();
+});
+
+it('retourne au mediateur les messages paiements et photos reels dune reservation', function () {
+    Notification::fake();
+    $owner = User::factory()->create(['role' => 'owner']);
+    $seeker = User::factory()->create(['role' => 'seeker']);
+    $listing = Listing::factory()->create(['owner_id' => $owner->id]);
+    $booking = Booking::factory()->create([
+        'listing_id' => $listing->id,
+        'seeker_id' => $seeker->id,
+        'dispute_evidence_photos' => [['url' => 'https://example.test/booking-evidence.jpg']],
+    ]);
+    $conversation = Conversation::factory()->create([
+        'listing_id' => $listing->id,
+        'participant_one_id' => min($seeker->id, $owner->id),
+        'participant_two_id' => max($seeker->id, $owner->id),
+    ]);
+    Message::factory()->create([
+        'conversation_id' => $conversation->id,
+        'sender_id' => $seeker->id,
+        'content' => 'Preuve de réservation',
+    ]);
+    Payment::create([
+        'payer_id' => $seeker->id,
+        'payable_type' => $booking->getMorphClass(),
+        'payable_id' => $booking->id,
+        'type' => 'other',
+        'amount' => 125000,
+        'provider' => 'manual',
+        'status' => 'completed',
+    ]);
+
+    $this->actingAs($seeker)->postJson(
+        "/api/v1/bookings/{$booking->id}/disputes",
+        ['reason' => 'Litige de réservation avec éléments de preuve.'],
+    );
+    $dispute = Dispute::firstOrFail();
+    $mediator = User::factory()->create(['role' => 'mediator']);
+
+    $this->actingAs($mediator)->getJson("/api/v1/disputes/{$dispute->id}")
+        ->assertOk()
+        ->assertJsonPath('case_data.move_out_photos.0.url', 'https://example.test/booking-evidence.jpg')
+        ->assertJsonPath('case_data.messages.0.content', 'Preuve de réservation')
+        ->assertJsonPath('case_data.payments.0.amount', 125000);
+
+    Notification::assertSentTo($owner, DisputeStatusChangedNotification::class);
+    Notification::assertSentTo($seeker, DisputeStatusChangedNotification::class);
 });
 
 it('suspend le délai de sept jours pendant le litige puis le reprend', function () {
@@ -239,5 +291,128 @@ it('escalade automatiquement un litige arrivé à échéance', function () {
     $this->artisan('disputes:escalate-overdue')->assertExitCode(0);
 
     expect($dispute->fresh()->status)->toBe(DisputeStatus::Escalated);
+    Carbon::setTestNow();
+});
+
+it('refuse un montant retenu superieur a la caution et accepte le montant egal', function () {
+    $lease = makeMediationLease();
+    $termination = app(LeaseTerminationService::class)->giveNotice($lease, TerminationInitiator::Tenant);
+    app(LeaseTerminationService::class)->recordMoveOutInspection($termination, [['url' => 'https://example.test/photo.jpg']]);
+    $this->actingAs($lease->tenant)->postJson(
+        "/api/v1/lease-terminations/{$termination->id}/dispute",
+        ['reason' => 'Montant retenu a verifier par le mediateur.'],
+    );
+    $dispute = Dispute::firstOrFail();
+    $mediator = User::factory()->create(['role' => 'mediator']);
+
+    $this->actingAs($mediator)
+        ->postJson("/api/v1/disputes/{$dispute->id}/status", [
+            'status' => 'in_progress',
+        ])
+        ->assertOk();
+    $this->actingAs($mediator)
+        ->postJson("/api/v1/disputes/{$dispute->id}/status", [
+            'status' => 'resolved',
+            'resolution_outcome' => 'landlord',
+            'retained_amount' => 300001,
+        ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('retained_amount');
+
+    $this->actingAs($mediator)
+        ->postJson("/api/v1/disputes/{$dispute->id}/status", [
+            'status' => 'resolved',
+            'resolution_outcome' => 'landlord',
+            'retained_amount' => 300000,
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.retained_amount', 300000);
+});
+
+it('garde la caution bloquee et le mediateur en lecture seule apres escalade', function () {
+    Carbon::setTestNow('2026-11-04 10:00:00');
+    $lease = makeMediationLease();
+    $service = app(LeaseTerminationService::class);
+    $termination = $service->giveNotice($lease, TerminationInitiator::Tenant);
+    $service->recordMoveOutInspection($termination, [['url' => 'https://example.test/photo.jpg']]);
+    $this->actingAs($lease->tenant)->postJson(
+        "/api/v1/lease-terminations/{$termination->id}/dispute",
+        ['reason' => 'Escalade et suspension du délai.'],
+    );
+    $dispute = Dispute::firstOrFail();
+    $dispute->update(['escalation_due_at' => now()->subMinute()]);
+    $this->artisan('disputes:escalate-overdue')->assertExitCode(0);
+    $mediator = User::factory()->create(['role' => 'mediator']);
+
+    $this->actingAs($mediator)
+        ->postJson("/api/v1/lease-terminations/{$termination->id}/return-deposit")
+        ->assertForbidden();
+    $this->actingAs($mediator)
+        ->postJson("/api/v1/disputes/{$dispute->id}/status", ['status' => 'resolved'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('resolution_outcome');
+    Carbon::setTestNow();
+});
+
+it('notifie les parties a chaque changement detat du litige', function () {
+    Notification::fake();
+    $lease = makeMediationLease();
+    $termination = app(LeaseTerminationService::class)->giveNotice($lease, TerminationInitiator::Tenant);
+
+    $this->actingAs($lease->tenant)->postJson(
+        "/api/v1/lease-terminations/{$termination->id}/dispute",
+        ['reason' => 'Notifications de chaque état du litige.'],
+    );
+    $dispute = Dispute::firstOrFail();
+    $mediator = User::factory()->create(['role' => 'mediator']);
+    $this->actingAs($mediator)->postJson("/api/v1/disputes/{$dispute->id}/status", ['status' => 'in_progress']);
+    $this->actingAs($mediator)->postJson("/api/v1/disputes/{$dispute->id}/status", ['status' => 'escalated']);
+    $this->actingAs($mediator)->postJson("/api/v1/disputes/{$dispute->id}/status", [
+        'status' => 'resolved',
+        'resolution_outcome' => 'shared',
+        'retained_amount' => 0,
+    ]);
+
+    Notification::assertSentTo($lease->tenant, DisputeStatusChangedNotification::class, 4);
+    Notification::assertSentTo($lease->landlord, DisputeStatusChangedNotification::class, 4);
+});
+
+it('cumule la suspension du délai pour deux litiges successifs', function () {
+    Carbon::setTestNow('2026-11-04 10:00:00');
+    $lease = makeMediationLease();
+    $service = app(LeaseTerminationService::class);
+    $termination = $service->giveNotice($lease, TerminationInitiator::Tenant);
+    $service->recordMoveOutInspection($termination, [['url' => 'https://example.test/photo.jpg']]);
+    $mediator = User::factory()->create(['role' => 'mediator']);
+
+    Carbon::setTestNow('2026-11-05 10:00:00');
+    $this->actingAs($lease->tenant)->postJson(
+        "/api/v1/lease-terminations/{$termination->id}/dispute",
+        ['reason' => 'Premier litige successif.'],
+    );
+    $first = Dispute::firstOrFail();
+    Carbon::setTestNow('2026-11-07 10:00:00');
+    $this->actingAs($mediator)->postJson("/api/v1/disputes/{$first->id}/status", ['status' => 'in_progress']);
+    $this->actingAs($mediator)->postJson("/api/v1/disputes/{$first->id}/status", [
+        'status' => 'resolved',
+        'resolution_outcome' => 'tenant',
+        'retained_amount' => 0,
+    ]);
+
+    Carbon::setTestNow('2026-11-08 10:00:00');
+    $this->actingAs($lease->landlord)->postJson(
+        "/api/v1/lease-terminations/{$termination->id}/dispute",
+        ['reason' => 'Deuxieme litige successif.'],
+    );
+    $second = Dispute::latest('id')->firstOrFail();
+    Carbon::setTestNow('2026-11-10 10:00:00');
+    $this->actingAs($mediator)->postJson("/api/v1/disputes/{$second->id}/status", ['status' => 'in_progress']);
+    $this->actingAs($mediator)->postJson("/api/v1/disputes/{$second->id}/status", [
+        'status' => 'resolved',
+        'resolution_outcome' => 'landlord',
+        'retained_amount' => 0,
+    ]);
+
+    expect($termination->fresh()->depositDeadlineAt()->toDateString())->toBe('2026-11-15');
     Carbon::setTestNow();
 });

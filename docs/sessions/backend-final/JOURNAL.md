@@ -63,3 +63,20 @@ blocage de restitution de caution, sans activer de fournisseur externe.
 
 Prochaine action : finaliser le sous-lot partenaires minimal puis le conseiller conversationnel
 structuré ; les drivers réels restent désactivés et les intégrations externes bloquées.
+
+## Reprise n°5 — médiation — 2026-11-04
+
+- Vérification du trailer de `2ea32c0` : `Co-authored-by: Copilot
+  <223556219+Copilot@users.noreply.github.com>` correctement formé.
+- Dossier de litige réservation complété avec messages, paiements et photos réels via
+  `dispute_evidence_photos`, avec test de lecture médiateur.
+- Médiateur strictement en lecture : restitution, transitions sans issue, double litige et
+  accès tiers testés ; les actions métier restent réservées aux parties ou à la transition
+  de médiation autorisée.
+- Montant retenu supérieur à la caution refusé à `300001` FCFA ; montant égal à `300000` accepté.
+- Notifications testées pour les quatre états `open`, `in_progress`, `escalated`, `resolved` et
+  enregistrées dans `NotificationAuditRegistry`.
+- Deux litiges successifs testés : suspensions de 2 jours + 2 jours, échéance exacte décalée
+  du 11 au 15 novembre 2026. La médiation est marquée COMPLET pour la bêta fermée.
+- Délai d'escalade de 72 heures et règle de partage `shared` documentés comme **PROPOSITIONS À
+  VALIDER JURIDIQUEMENT/MÉTIER** ; aucun partage automatique n'est exécuté.

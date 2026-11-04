@@ -95,7 +95,7 @@ class DisputeResource extends JsonResource
                 'booking_id' => $booking->id,
                 'messages' => $messages,
                 'payments' => $payments,
-                'move_out_photos' => [],
+                'move_out_photos' => $booking->dispute_evidence_photos ?? [],
             ];
         }
 

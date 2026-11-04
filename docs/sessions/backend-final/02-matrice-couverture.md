@@ -17,14 +17,14 @@ signifie que le moteur existe mais qu'une dépendance, une recette ou une surfac
 | Messagerie et masquage | services Conversation/Message, `ConversationRetentionService` | suites Chat, `ConversationRetentionTest` | COMPLET pour l'accès et la rétention simulée |
 | Réservations courte durée | `BookingService`, QR, états | suites Bookings | COMPLET en simulation |
 | Candidatures | `ApplicationController`, state machine | suites Applications | COMPLET |
-| Baux et résiliation | services Lease, `LeaseTerminationController`, `DisputeService` | suites Leases, `LeaseMediationTest` | PARTIEL — médiation bail et blocage caution implémentés ; dossier réservation, lecture médiateur complète et partner assignment restent à couvrir |
+| Baux et résiliation | services Lease, `LeaseTerminationController`, `DisputeService` | suites Leases, `LeaseMediationTest` | COMPLET pour la bêta — bail, caution, suspension et résolution médiée couverts ; partenaires hors périmètre de cette ligne |
 | Paiements et échéanciers | CinetPay, webhook, `EscrowService`, installments | suites Payments | PARTIEL / BLOQUÉ EXTERNE pour le réel |
 | Notifications | canaux SMS, Push, WhatsApp | suites Notifications | PARTIEL : fournisseurs mock |
 | Agent, mandats, agenda, leads | certification et portefeuille à compléter | aucun parcours complet confirmé | PARTIEL — version réduite bêta ; agenda/mandats/synchronisation reportés V1 |
 | IA conversationnelle et moteurs avancés | providers IA et FAQ bot | tests providers/FAQ | PARTIEL — extraction structurée bêta à compléter ; valorisation/recommandation/prédiction reportées V1 |
 | Indice de développement des quartiers | — | — | REPORTÉ V1 — données réelles non disponibles |
 | Tableaux de bord et abonnements | — | — | REPORTÉ V1 — grille métier et facturation à valider |
-| Partenaires et médiation | `Dispute`, `DisputeAudit`, `DisputeController`, `DisputePolicy` | `LeaseMediationTest` | PARTIEL — litige bail implémenté ; partenaires, médiation réservation et lecture complète des messages/paiements restent à faire |
+| Partenaires et médiation | `Dispute`, `DisputeAudit`, `DisputeController`, `DisputePolicy` | `LeaseMediationTest` | COMPLET pour la médiation bêta — bail/réservation, contenu réel, IDOR, lecture seule et transitions ; rattachement partenaires restant à livrer |
 | Purge conversations et rétention CNI | `ConversationRetentionService`, commandes de retention, config CNI | `ConversationRetentionTest`, `CniRetentionTest` | COMPLET en simulation — durée CNI à valider juridiquement et legal hold à intégrer à la médiation |
 
 ## Règles chiffrées déjà couvertes
@@ -33,3 +33,10 @@ Les règles OTP, scores de risque, Indice ImmoAfrica, commissions, frais, fracti
 délais de réservation, SLA de modération et pénalités simulées possèdent des tests unitaires ou
 feature ciblés. Les règles de production dépendant d'un fournisseur ou d'un contrat restent
 explicitement bloquées.
+
+## Propositions métier/juridiques à valider
+
+- `DISPUTE_ESCALATION_HOURS=72` est une proposition de délai maximal avant escalade automatique.
+- La résolution `shared` et le montant retenu sont enregistrés, mais aucune règle automatique
+  de partage ou de versement n'est appliquée sans décision métier validée.
+- La durée CNI configurée reste une **PROPOSITION À VALIDER JURIDIQUEMENT**.

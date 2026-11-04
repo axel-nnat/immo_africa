@@ -21,6 +21,7 @@ class Dispute extends Model
         'respondent_id',
         'mediator_id',
         'reason',
+        'opened_at',
         'status',
         'escalation_due_at',
         'resolution_outcome',
@@ -33,6 +34,7 @@ class Dispute extends Model
         'status' => DisputeStatus::class,
         'escalation_due_at' => 'datetime',
         'retained_amount' => 'integer',
+        'opened_at' => 'datetime',
         'resolved_at' => 'datetime',
         'escalated_at' => 'datetime',
     ];

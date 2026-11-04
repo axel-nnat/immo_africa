@@ -36,6 +36,7 @@ class DisputeService
                 'claimant_id' => $openedBy->id,
                 'respondent_id' => collect($parties)->first(fn (int $id): bool => $id !== $openedBy->id),
                 'reason' => $reason,
+                'opened_at' => now(),
                 'status' => DisputeStatus::Open,
                 'escalation_due_at' => now()->addHours((int) config('immoafrica.dispute_escalation_hours', 72)),
             ]);
@@ -54,6 +55,11 @@ class DisputeService
                     'dispute_started_at' => now(),
                 ]);
                 $disputable->lease()->update(['status' => 'disputed']);
+            }
+
+            $parties = User::query()->whereIn('id', [$dispute->claimant_id, $dispute->respondent_id])->get();
+            foreach ($parties as $party) {
+                $party->notify(new DisputeStatusChangedNotification($dispute, DisputeStatus::Open->value));
             }
 
             return $dispute->load('audits');
