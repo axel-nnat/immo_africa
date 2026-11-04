@@ -7,6 +7,7 @@ use App\Enums\TerminationInitiator;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class LeaseTermination extends Model
 {
@@ -33,6 +34,11 @@ class LeaseTermination extends Model
     public function lease(): BelongsTo
     {
         return $this->belongsTo(Lease::class);
+    }
+
+    public function disputes(): MorphMany
+    {
+        return $this->morphMany(Dispute::class, 'disputable');
     }
 
     /** Tome II §3.7 : restitution sous 7 jours maximum après l'état des lieux de sortie. */

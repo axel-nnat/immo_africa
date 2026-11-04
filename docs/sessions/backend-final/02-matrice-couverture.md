@@ -17,14 +17,14 @@ signifie que le moteur existe mais qu'une dépendance, une recette ou une surfac
 | Messagerie et masquage | services Conversation/Message, `ConversationRetentionService` | suites Chat, `ConversationRetentionTest` | COMPLET pour l'accès et la rétention simulée |
 | Réservations courte durée | `BookingService`, QR, états | suites Bookings | COMPLET en simulation |
 | Candidatures | `ApplicationController`, state machine | suites Applications | COMPLET |
-| Baux et résiliation | services Lease, `LeaseTerminationController` | suites Leases | PARTIEL — médiation et blocage de caution à implémenter |
+| Baux et résiliation | services Lease, `LeaseTerminationController`, `DisputeService` | suites Leases, `LeaseMediationTest` | PARTIEL — médiation bail et blocage caution implémentés ; dossier réservation, lecture médiateur complète et partner assignment restent à couvrir |
 | Paiements et échéanciers | CinetPay, webhook, `EscrowService`, installments | suites Payments | PARTIEL / BLOQUÉ EXTERNE pour le réel |
 | Notifications | canaux SMS, Push, WhatsApp | suites Notifications | PARTIEL : fournisseurs mock |
 | Agent, mandats, agenda, leads | aucun parcours API complet confirmé | aucun parcours complet confirmé | ABSENT |
 | IA conversationnelle et moteurs avancés | providers IA et FAQ bot | tests providers/FAQ | PARTIEL |
 | Indice de développement des quartiers | aucun service complet confirmé | aucun test confirmé | ABSENT |
 | Tableaux de bord et abonnements | aucune surface complète confirmée | aucun parcours complet confirmé | ABSENT |
-| Partenaires et médiation | aucune surface complète confirmée | aucun parcours complet confirmé | ABSENT |
+| Partenaires et médiation | `Dispute`, `DisputeAudit`, `DisputeController`, `DisputePolicy` | `LeaseMediationTest` | PARTIEL — litige bail implémenté ; partenaires, médiation réservation et lecture complète des messages/paiements restent à faire |
 | Purge conversations et rétention CNI | `ConversationRetentionService`, commandes de retention, config CNI | `ConversationRetentionTest`, `CniRetentionTest` | COMPLET en simulation — durée CNI à valider juridiquement et legal hold à intégrer à la médiation |
 
 ## Règles chiffrées déjà couvertes

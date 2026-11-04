@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Enums\DisputeStatus;
+use App\Exceptions\DepositReturnBlockedException;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Disputes\TransitionDisputeRequest;
+use App\Http\Resources\DisputeResource;
+use App\Models\Dispute;
+use App\Models\Lease;
+use App\Models\LeaseTermination;
+use App\Services\Disputes\DisputeService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class DisputeController extends Controller
+{
+    public function __construct(private readonly DisputeService $disputes) {}
+
+    public function show(Request $request, Dispute $dispute): DisputeResource|JsonResponse
+    {
+        if (! $request->user()->can('view', $dispute)) {
+            return $this->forbidden();
+        }
+
+        return new DisputeResource($dispute->load(['audits', 'disputable']));
+    }
+
+    public function openForTermination(Request $request, LeaseTermination $leaseTermination): JsonResponse
+    {
+        /** @var Lease $lease */
+        $lease = $leaseTermination->lease;
+        if (! in_array($request->user()->id, [$lease->tenant_id, $lease->landlord_id], true)) {
+            return $this->forbidden();
+        }
+
+        $request->validate(['reason' => ['required', 'string', 'min:10', 'max:2000']]);
+        $dispute = $this->disputes->open($leaseTermination, $request->user(), $request->string('reason')->toString());
+
+        return response()->json(['success' => true, 'data' => new DisputeResource($dispute)], 201);
+    }
+
+    public function transition(TransitionDisputeRequest $request, Dispute $dispute): DisputeResource|JsonResponse
+    {
+        if (! $request->user()->can('transition', $dispute)) {
+            return $this->forbidden();
+        }
+
+        $updated = $this->disputes->transition(
+            $dispute,
+            $request->user(),
+            DisputeStatus::from($request->string('status')->toString()),
+        );
+
+        return response()->json([
+            'success' => true,
+            'data' => new DisputeResource($updated),
+        ]);
+    }
+
+    public static function blockedResponse(DepositReturnBlockedException $exception): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'error' => [
+                'code' => 'DEPOSIT_RETURN_BLOCKED_BY_DISPUTE',
+                'message' => $exception->getMessage(),
+            ],
+        ], 422);
+    }
+
+    private function forbidden(): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'error' => ['code' => 'FORBIDDEN', 'message' => 'Action non autorisée.'],
+        ], 403);
+    }
+}

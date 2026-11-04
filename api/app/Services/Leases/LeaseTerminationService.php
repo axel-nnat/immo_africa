@@ -5,8 +5,10 @@ namespace App\Services\Leases;
 use App\Enums\DepositReturnStatus;
 use App\Enums\LeaseStatus;
 use App\Enums\TerminationInitiator;
+use App\Exceptions\DepositReturnBlockedException;
 use App\Models\Lease;
 use App\Models\LeaseTermination;
+use App\Services\Disputes\DisputeService;
 use App\Services\Escrow\EscrowService;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +22,10 @@ use Illuminate\Support\Facades\DB;
  */
 class LeaseTerminationService
 {
-    public function __construct(private readonly EscrowService $escrowService) {}
+    public function __construct(
+        private readonly EscrowService $escrowService,
+        private readonly DisputeService $disputeService,
+    ) {}
 
     public function giveNotice(Lease $lease, TerminationInitiator $initiatedBy): LeaseTermination
     {
@@ -66,6 +71,10 @@ class LeaseTerminationService
 
     public function finalizeReturn(LeaseTermination $termination): LeaseTermination
     {
+        if ($this->disputeService->hasActiveFor($termination)) {
+            throw new DepositReturnBlockedException;
+        }
+
         $lease = $termination->lease;
         $amountReturned = max(0, $lease->deposit_amount - $termination->deposit_deduction_amount);
 

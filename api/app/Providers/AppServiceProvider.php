@@ -7,8 +7,10 @@ use App\Events\PreauthorizationConfirmed;
 use App\Events\PreauthorizationFailed;
 use App\Listeners\ApplyPreauthorizationResult;
 use App\Models\Booking;
+use App\Models\Dispute;
 use App\Models\User;
 use App\Policies\BookingPolicy;
+use App\Policies\DisputePolicy;
 use App\Services\Bookings\SimulatedPreauthorizationGateway;
 use App\Services\Otp\MockSmsProvider;
 use App\Services\Otp\SmsProviderContract;
@@ -137,6 +139,7 @@ class AppServiceProvider extends ServiceProvider
         // obligatoire avant d'agir comme tel".
         Gate::define('access-admin', fn (User $user) => $user->role === 'admin');
         Gate::policy(Booking::class, BookingPolicy::class);
+        Gate::policy(Dispute::class, DisputePolicy::class);
         Event::listen(
             PreauthorizationConfirmed::class,
             [ApplyPreauthorizationResult::class, 'confirmed'],

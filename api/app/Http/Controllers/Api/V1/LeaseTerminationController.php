@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\TerminationInitiator;
+use App\Exceptions\DepositReturnBlockedException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Leases\RecordMoveOutInspectionRequest;
 use App\Http\Resources\LeaseTerminationResource;
@@ -69,7 +70,11 @@ class LeaseTerminationController extends Controller
             ], 422);
         }
 
-        $updated = $this->terminationService->finalizeReturn($leaseTermination);
+        try {
+            $updated = $this->terminationService->finalizeReturn($leaseTermination);
+        } catch (DepositReturnBlockedException $exception) {
+            return DisputeController::blockedResponse($exception);
+        }
 
         return response()->json(['success' => true, 'data' => new LeaseTerminationResource($updated)]);
     }

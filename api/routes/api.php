@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\BoostOrderController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
+use App\Http\Controllers\Api\V1\DisputeController;
 use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\LeaseTerminationController;
 use App\Http\Controllers\Api\V1\LegalContentController;
@@ -70,7 +71,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/leases/{lease}/termination', [LeaseTerminationController::class, 'giveNotice']);
         Route::post('/lease-terminations/{leaseTermination}/move-out-inspection', [LeaseTerminationController::class, 'recordMoveOutInspection']);
         Route::post('/lease-terminations/{leaseTermination}/return-deposit', [LeaseTerminationController::class, 'finalizeReturn']);
-        Route::post('/lease-terminations/{leaseTermination}/dispute', [LeaseTerminationController::class, 'dispute']);
+        Route::post('/lease-terminations/{leaseTermination}/dispute', [DisputeController::class, 'openForTermination']);
+        Route::post('/lease-terminations/{leaseTermination}/disputes', [DisputeController::class, 'openForTermination']);
+        Route::get('/disputes/{dispute}', [DisputeController::class, 'show']);
+        Route::post('/disputes/{dispute}/status', [DisputeController::class, 'transition']);
 
         // Étape 2, Lot 2B — Dossiers de candidature (Tome III 5.3)
         Route::middleware('throttle:applications')->group(function () {

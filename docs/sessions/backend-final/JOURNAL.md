@@ -29,3 +29,14 @@ agent, partenaires, tableaux de bord et intégrations externes) sans activer de 
 
 Prochaine action : implémenter le modèle de litige, le journal d'audit, le rôle médiateur et le
 blocage de restitution de caution, sans activer de fournisseur externe.
+
+- Priorité 1 — médiation, sous-lot bail : modèle polymorphe `Dispute`, journal `DisputeAudit`,
+  transitions auditées `open → in_progress → resolved/escalated`, policy d'accès et rôle
+  médiateur ajoutés.
+- La restitution de caution est refusée tant qu'un litige bail est actif ; après résolution,
+  le délai réglementaire de 7 jours continue d'être calculé par la logique existante.
+- Routes ajoutées sous `/api/v1` pour ouvrir/consulter un litige et changer son état ; les
+  notifications de changement restent branchées sur le canal SMS mock local.
+- Tests `LeaseMediationTest` : 3 passés, 17 assertions ; PHPStan 0 erreur, Pint OK.
+- Limites restantes de ce sous-lot : rattachement partenaire, litiges réservation et test
+  explicite de lecture médiateur des messages/paiements/photos à élargir.
