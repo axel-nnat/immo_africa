@@ -20,11 +20,12 @@ signifie que le moteur existe mais qu'une dépendance, une recette ou une surfac
 | Baux et résiliation | services Lease, `LeaseTerminationController`, `DisputeService` | suites Leases, `LeaseMediationTest` | COMPLET pour la bêta — bail, caution, suspension et résolution médiée couverts ; partenaires hors périmètre de cette ligne |
 | Paiements et échéanciers | CinetPay, webhook, `EscrowService`, installments | suites Payments | PARTIEL / BLOQUÉ EXTERNE pour le réel |
 | Notifications | canaux SMS, Push, WhatsApp | suites Notifications | PARTIEL : fournisseurs mock |
-| Agent, mandats, agenda, leads | certification et portefeuille à compléter | aucun parcours complet confirmé | PARTIEL — version réduite bêta ; agenda/mandats/synchronisation reportés V1 |
-| IA conversationnelle et moteurs avancés | providers IA et FAQ bot | tests providers/FAQ | PARTIEL — extraction structurée bêta à compléter ; valorisation/recommandation/prédiction reportées V1 |
+| Agent, mandats, agenda, leads | certification, portefeuille | `AgentCertificationTest` | PARTIEL — certification, badge, SLA et plafond de 100 annonces livrés ; leads/commissions et agenda/mandats/synchronisation restent à faire ou reportés V1 |
+| IA conversationnelle et moteurs avancés | `ConversationAdvisorService`, provider IA | `ConversationAdvisorTest` | PARTIEL — extraction structurée et repli honnête livrés ; valorisation/recommandation/prédiction reportées V1 |
 | Indice de développement des quartiers | — | — | REPORTÉ V1 — données réelles non disponibles |
 | Tableaux de bord et abonnements | — | — | REPORTÉ V1 — grille métier et facturation à valider |
-| Partenaires et médiation | `Dispute`, `DisputeAudit`, `DisputeController`, `DisputePolicy` | `LeaseMediationTest` | COMPLET pour la médiation bêta — bail/réservation, contenu réel, IDOR, lecture seule et transitions ; rattachement partenaires restant à livrer |
+| Médiation | `Dispute`, `DisputeAudit`, `DisputeController`, `DisputePolicy`, upload privé de preuves | `LeaseMediationTest` | COMPLET pour la bêta — bail/réservation, contenu réel, upload antivirus contrôlé, IDOR, lecture seule, résolution et suspension |
+| Partenaires | `PartnerController`, `PartnerAssignment`, `PartnerResource` | `PartnerTest` | PARTIEL — types, statut, couverture, rattachement, notification, administration et règle de séquestre bancaire couverts ; validation métier publique et enrichissements restent à confirmer |
 | Purge conversations et rétention CNI | `ConversationRetentionService`, commandes de retention, config CNI | `ConversationRetentionTest`, `CniRetentionTest` | COMPLET en simulation — durée CNI à valider juridiquement et legal hold à intégrer à la médiation |
 
 ## Règles chiffrées déjà couvertes

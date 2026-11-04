@@ -43,8 +43,14 @@ L'endpoint de contrôle est `GET /api/v1/ping`.
 La commande Composer standard exécute Pint, PHPStan, Pest et Composer Audit :
 
 ```powershell
-composer validate-backend
+composer run validate-backend
 ```
+
+Le script appelle Pest directement avec `memory_limit=1G` au lieu de passer par
+`artisan test`. Les tests de traitement des photos utilisent GD via Intervention Image ;
+le runner Artisan réinitialisait le plafond PHP à 128 MiB dans cet environnement Windows,
+ce qui provoquait un épuisement mémoire alors que la suite était saine. La limite explicite
+permet de valider la suite complète sans désactiver ni réduire les tests.
 
 Commandes individuelles utiles :
 

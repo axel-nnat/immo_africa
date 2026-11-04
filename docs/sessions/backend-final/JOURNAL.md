@@ -80,3 +80,28 @@ structuré ; les drivers réels restent désactivés et les intégrations extern
   du 11 au 15 novembre 2026. La médiation est marquée COMPLET pour la bêta fermée.
 - Délai d'escalade de 72 heures et règle de partage `shared` documentés comme **PROPOSITIONS À
   VALIDER JURIDIQUEMENT/MÉTIER** ; aucun partage automatique n'est exécuté.
+
+## Reprise n°6 — correctifs de médiation — 2026-11-04
+
+- Ajout de `POST /api/v1/bookings/{booking}/disputes/evidence`, réservé au demandeur ou au
+  propriétaire de l'annonce.
+- Les fichiers sont validés par FormRequest (image, types autorisés, 10 MiB maximum), analysés
+  via `AntivirusScannerContract`, puis conservés sur le disque privé sous un identifiant opaque.
+  Aucun chemin de stockage n'est exposé dans la réponse ou la ressource médiateur.
+- Tests ajoutés pour l'upload réel, l'IDOR d'un tiers, le refus d'écriture du médiateur et la
+  lecture médiateur de la preuve déposée par endpoint.
+- La résolution expose désormais `retained_amount` et `refund_amount`; aucun versement
+  automatique n'est exécuté pour `shared`.
+- Validation ciblée : 13 tests passés, 62 assertions ; PHPStan 0 erreur ; Pint OK.
+- La matrice sépare désormais Médiation (`COMPLET`) et Partenaires (`ABSENT`).
+
+## Validation globale — 2026-11-04
+
+- `composer run validate-backend` est vert après correction du runner de tests : Pint OK,
+  PHPStan 0, `627` tests passés, `4` ignorés, `1 957` assertions et Composer Audit sans avis.
+- Le runner utilise directement Pest avec `memory_limit=1G` ; `artisan test` réinitialisait
+  le plafond à 128 MiB pendant les tests GD d'images et provoquait un faux échec de validation.
+- Les dépendances Symfony ont été mises à jour vers les versions corrigées, notamment
+  `http-foundation`, `http-kernel`, `routing` et `yaml` en `7.4.23`.
+- La matrice a été corrigée pour refléter les livraisons réelles : partenaires `PARTIEL`,
+  conseiller `PARTIEL`, agent réduit `PARTIEL`, et aucun domaine non livré n'est déclaré COMPLET.
