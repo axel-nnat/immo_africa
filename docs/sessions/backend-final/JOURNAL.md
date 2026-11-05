@@ -105,3 +105,25 @@ structuré ; les drivers réels restent désactivés et les intégrations extern
   `http-foundation`, `http-kernel`, `routing` et `yaml` en `7.4.23`.
 - La matrice a été corrigée pour refléter les livraisons réelles : partenaires `PARTIEL`,
   conseiller `PARTIEL`, agent réduit `PARTIEL`, et aucun domaine non livré n'est déclaré COMPLET.
+
+## Reprise clôture — 2026-11-05
+
+- Connexion MySQL de test débloquée et prouvée par `php artisan migrate:status --env=testing` :
+  toutes les migrations étaient `Ran`.
+- Lots committés séparément :
+  - `c105c57` — documentation sécurité, recette et API ;
+  - `2eab028` — scripts de charge ;
+  - `72faa0e` — seeder Douala ;
+  - `2b1a7df`, `e44da1f`, `f1398fc` — corrections d'idempotence et compatibilité MySQL du seeder ;
+  - `007717e` — variables d'environnement bêta non secrètes.
+- Validation après chaque lot : Pint OK, PHPStan 0, `627` tests passés, `4` ignorés,
+  `1957` assertions, Composer Audit propre.
+- `migrate:fresh --seed --env=testing` réussi. Une seconde exécution du seeder conserve
+  exactement `6` utilisateurs, `3` annonces, `1` bail, `1` réservation, `1` litige et
+  `1` partenaire.
+- Rollback de `2026_11_04_000006_add_agent_certification_documents`, puis re-migrate :
+  réussi ; `migrate:status` confirme toutes les migrations `Ran`.
+- Médiation ciblée : `13` tests passés, `62` assertions dans `LeaseMediationTest`.
+- Les réserves de médiation déjà couvertes n'ont pas été recréées ; les tests existants
+  prouvent le contenu réel, la suspension, l'escalade, la lecture seule, `shared`,
+  l'IDOR et les notifications.
