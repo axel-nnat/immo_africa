@@ -98,8 +98,10 @@ class DatabaseSeeder extends Seeder
         );
 
         $booking = Booking::query()->updateOrCreate(
-            ['listing_id' => $shortStay->id, 'seeker_id' => $tenant->id, 'reference' => 'DEMO-BOOKING-001'],
+            ['reference' => 'DEMO-BOOKING-001'],
             [
+                'listing_id' => $shortStay->id,
+                'seeker_id' => $tenant->id,
                 'status' => BookingStatus::Accepted,
                 'start_at' => Carbon::parse('2026-12-10'),
                 'end_at' => Carbon::parse('2026-12-12'),
