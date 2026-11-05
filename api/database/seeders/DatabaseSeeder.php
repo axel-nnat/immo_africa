@@ -43,6 +43,8 @@ class DatabaseSeeder extends Seeder
                 'price' => 250000,
                 'city' => 'Douala',
                 'neighborhood' => 'Bonapriso',
+                'lat' => 4.0228,
+                'lng' => 9.7043,
                 'status' => 'published',
                 'published_at' => now(),
             ]
@@ -58,6 +60,8 @@ class DatabaseSeeder extends Seeder
                 'price' => 500000,
                 'city' => 'Douala',
                 'neighborhood' => 'Akwa',
+                'lat' => 4.0511,
+                'lng' => 9.6915,
                 'status' => 'published',
                 'published_at' => now(),
             ]
@@ -73,6 +77,8 @@ class DatabaseSeeder extends Seeder
                 'price' => 150000,
                 'city' => 'Douala',
                 'neighborhood' => 'Bonamoussadi',
+                'lat' => 4.0927,
+                'lng' => 9.7357,
                 'status' => 'published',
                 'published_at' => now(),
             ]
