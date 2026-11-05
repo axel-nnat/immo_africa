@@ -34,8 +34,8 @@ class DatabaseSeeder extends Seeder
         ])->save();
 
         $longStay = Listing::query()->updateOrCreate(
-            ['title' => 'Appartement démo Bonapriso'],
-            Listing::factory()->make([
+            ['owner_id' => $owner->id, 'title' => 'Appartement démo Bonapriso'],
+            [
                 'owner_id' => $owner->id,
                 'usage_class' => 'residential',
                 'property_type' => 'apartment',
@@ -45,12 +45,12 @@ class DatabaseSeeder extends Seeder
                 'neighborhood' => 'Bonapriso',
                 'status' => 'published',
                 'published_at' => now(),
-            ])->getAttributes()
+            ]
         );
 
         Listing::query()->updateOrCreate(
-            ['title' => 'Bureau démo Akwa'],
-            Listing::factory()->make([
+            ['owner_id' => $owner->id, 'title' => 'Bureau démo Akwa'],
+            [
                 'owner_id' => $owner->id,
                 'usage_class' => 'business',
                 'property_type' => 'office',
@@ -60,12 +60,12 @@ class DatabaseSeeder extends Seeder
                 'neighborhood' => 'Akwa',
                 'status' => 'published',
                 'published_at' => now(),
-            ])->getAttributes()
+            ]
         );
 
         $shortStay = Listing::query()->updateOrCreate(
-            ['title' => 'Salle évènementielle démo Bonamoussadi'],
-            Listing::factory()->make([
+            ['owner_id' => $owner->id, 'title' => 'Salle évènementielle démo Bonamoussadi'],
+            [
                 'owner_id' => $owner->id,
                 'usage_class' => 'event',
                 'property_type' => 'event_hall',
@@ -75,7 +75,7 @@ class DatabaseSeeder extends Seeder
                 'neighborhood' => 'Bonamoussadi',
                 'status' => 'published',
                 'published_at' => now(),
-            ])->getAttributes()
+            ]
         );
 
         $lease = Lease::query()->updateOrCreate(
