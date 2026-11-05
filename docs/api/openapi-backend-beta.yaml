@@ -1,0 +1,52 @@
+openapi: 3.0.3
+info:
+  title: ImmoAfrica API bêta
+  version: 1.0.0-beta
+servers:
+  - url: /api/v1
+paths:
+  /ping:
+    get:
+      responses:
+        '200':
+          description: API disponible
+  /bookings/{booking}/disputes/evidence:
+    post:
+      security: [{ sanctum: [] }]
+      parameters:
+        - in: path
+          name: booking
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [evidence]
+              properties:
+                evidence: { type: string, format: binary }
+      responses:
+        '201': { description: Preuve enregistrée sur stockage privé }
+        '403': { description: Accès refusé }
+        '422': { description: Type ou taille invalide }
+  /advisor/advise:
+    post:
+      security: [{ sanctum: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string, example: "Appartement à Bonapriso, 250k, parking" }
+      responses:
+        '200': { description: Critères structurés et correspondances honnêtes }
+components:
+  securitySchemes:
+    sanctum:
+      type: http
+      scheme: bearer

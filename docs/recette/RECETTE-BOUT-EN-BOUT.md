@@ -1,40 +1,68 @@
-# Recette backend bout en bout
+# Pack de recette backend bout en bout
 
-Cette recette est destinée à la validation manuelle après les tests automatisés. Les paiements,
-SMS, OCR et antivirus doivent rester en mode simulé tant que la décision 0036 n'est pas levée.
+Date : 2026-11-05. Environnement : WAMP, PHP 8.2+, MySQL, Redis. Les comptes sont ceux du
+seeder de démonstration ; mot de passe local commun : `password` (ne jamais le réutiliser).
 
 ## Préparation
 
-- démarrer WAMP/MySQL et Redis ;
-- configurer `.env` avec `APP_ENV=local` et `APP_DEBUG=true` uniquement en local ;
-- lancer `php artisan migrate:fresh --seed` sur une base de recette dédiée ;
-- lancer `php artisan serve` et un worker de queue ;
-- vérifier `php artisan route:list --path=api/v1` et `php artisan schedule:list`.
+- [ ] `php artisan migrate:fresh --seed` sur une base jetable.
+- [ ] `php artisan route:list --path=api/v1`.
+- [ ] `php artisan schedule:list`.
+- [ ] `composer run validate-backend`.
+- [ ] Les drivers SMS/OCR/antivirus et paiements restent simulés.
 
-## Parcours
+## Parcours livrés
 
-| Parcours | Résultat attendu | Couverture automatique |
-|---|---|---|
-| OTP et profil | code valide, expiration et limite de tentatives correctes | `RequestOtpTest`, `VerifyOtpTest` |
-| Publication et modération | annonce non publiée avant décision admin | `ListingModerationTest` |
-| Photos et inspection | médias traités en file, inspection enregistrée | `ListingPhotoUploadTest`, `ListingInspectionTest` |
-| Recherche | seuls les biens publiés et de la bonne classe apparaissent | tests recherche, Meilisearch requis |
-| Messagerie | accès limité aux participants, numéro masqué | suites Chat |
-| Candidature et bail | transitions autorisées, documents protégés | suites Applications/Leases |
-| Paiement simulé | signature, idempotence et états cohérents | suites Payments |
-| Courte durée | préautorisation, QR serveur, réponse ou expiration | suites Bookings |
-| Accès d'autrui | utilisateur A reçoit 403 ou 404 pour les ressources de B | tests de policies et contrôleurs |
+| Case | Parcours | Résultat attendu | Tests automatiques |
+|---|---|---|---|
+| [ ] | OTP et profil | expiration, quota et rôle contrôlés | `RequestOtpTest`, `VerifyOtpTest` |
+| [ ] | annonce résidentielle | publication après modération seulement | `ListingModerationTest` |
+| [ ] | annonce business/évènement | classe d'usage et type cohérents | suites Listing |
+| [ ] | recherche | biens publiés seulement, Meilisearch skip explicite hors service | `ListingSearchTest` |
+| [ ] | photos/vidéo | upload privé, job, trois variantes, antivirus simulé | `ListingPhotoUploadTest` |
+| [ ] | messagerie | participants uniquement, numéro masqué | suites Chat |
+| [ ] | candidature et bail | transitions et documents protégés | suites Applications/Leases |
+| [ ] | restitution et litige | caution bloquée, médiation auditable, suspension | `LeaseMediationTest` |
+| [ ] | réservation courte durée | QR, réponse, paiement simulé | suites Bookings/Payments |
+| [ ] | partenaire | lecture publique limitée, admin et rattachement | `PartnerTest` |
+| [ ] | conseiller | critères, classe d'usage, repli honnête | `ConversationAdvisorTest` |
+| [ ] | agent | certification, badge, SLA, plafond 100 | `AgentCertificationTest` |
+| [ ] | purge | rétention conforme à la configuration et journalisée | suites retention |
 
-## Vérifications manuelles encore requises
+## Comptes et données de démonstration
 
-- recette avec un compte administrateur réel ;
-- recette HTTPS sur téléphone ;
-- purge et suppression des données personnelles ;
-- contrôle des logs sans secret ni document CNI ;
-- recette Meilisearch réel ;
-- recette CinetPay sandbox lorsque le compte sera disponible.
+- propriétaire : `demo.owner@immoafrica.test`
+- locataire : `demo.tenant@immoafrica.test`
+- agent certifié : `demo.agent@immoafrica.test`
+- inspecteur : `demo.inspector@immoafrica.test`
+- médiateur : `demo.mediator@immoafrica.test`
+- administrateur : `demo.admin@immoafrica.test`
+- données : trois classes à Douala, un bail actif, une réservation courte durée, un litige ouvert,
+  une banque de séquestre de démonstration.
 
-## Verdict provisoire
+## Attaques manuelles obligatoires
 
-Backend prêt pour une bêta sans paiement réel : **à confirmer après recette manuelle**.  
-Backend prêt pour des paiements réels : **non**, décision 0036 et dépendances externes non levées.
+- [ ] A lit la ressource de B : 403/404 standard.
+- [ ] A modifie la ressource de B : 403/404.
+- [ ] webhook falsifié : rejeté et journalisé.
+- [ ] OTP forcé : rate limit et code invalide rejetés.
+- [ ] dépassement de quota : réponse 422/429 exacte.
+- [ ] agent non certifié publie ou agit : refus.
+- [ ] agent certifié tente la 101e annonce active : refus exact.
+- [ ] litige ouvert puis demande de restitution : refus tant qu'actif.
+- [ ] médiateur tente d'écrire un bail, message ou paiement : 403.
+- [ ] second litige actif sur le même dossier : refus.
+- [ ] tiers upload une preuve : 403/404.
+- [ ] réponse publique inspectée : aucun CNI, chemin privé, token, score de risque ou donnée de modération.
+
+## Verdict
+
+| Critère | Résultat |
+|---|---|
+| Suite automatisée verte | oui |
+| PHPStan/Pint/audit | oui |
+| Base fraîche et seed réaliste | à exécuter sur base jetable |
+| Recette manuelle sécurité | à exécuter |
+| Fournisseurs réels | non, bloqués par décision 0036 |
+| Backend prêt pour la bêta simulée | **oui sous réserve de la recette manuelle** |
+| Backend prêt pour les paiements réels | **non** |
