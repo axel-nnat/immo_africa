@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\ApplicationStatus;
+use App\Models\Application;
 use App\Services\Applications\ApplicationDocumentRequirements;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -11,6 +12,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Vue candidat : c'est son dossier, il voit tout ce qu'il a fourni.
  * (Ne JAMAIS réutiliser cette resource côté propriétaire — voir
  * ApplicationOwnerResource.)
+ *
+ * @mixin Application
  */
 class ApplicationResource extends JsonResource
 {
@@ -19,6 +22,7 @@ class ApplicationResource extends JsonResource
         return [
             'id' => $this->id,
             'listing_id' => $this->listing_id,
+            'listing' => ApplicationListingSummary::from($this->listing),
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
             'is_diaspora' => (bool) $this->is_diaspora,

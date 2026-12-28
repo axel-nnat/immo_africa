@@ -25,7 +25,7 @@ export function SearchMapClient({ listings }: { listings: ListingSearchResult[] 
 	const positions: [number, number][] = geolocated.map((listing) => [listing.lat as number, listing.lng as number]);
 
 	return (
-		<div className="relative h-full w-full">
+		<div className="relative isolate h-full w-full">
 			<MapContainer center={DOUALA_CENTER} zoom={DEFAULT_ZOOM} scrollWheelZoom className="h-full w-full rounded-[14px]">
 				<TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
 				<FitToMarkers positions={positions} />
@@ -37,7 +37,7 @@ export function SearchMapClient({ listings }: { listings: ListingSearchResult[] 
 							icon={usageClassIcon(listing.usage_class)}
 						>
 							<Popup minWidth={220}>
-								<ListingCard listing={listing} compact />
+								<ListingCard listing={listing} layout="compact" />
 							</Popup>
 						</Marker>
 					))}

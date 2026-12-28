@@ -2,10 +2,30 @@
 
 namespace App\Models;
 
+use App\Enums\ApplicationStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Enums\ApplicationStatus;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $listing_id
+ * @property int $seeker_id
+ * @property ApplicationStatus $status
+ * @property bool $is_diaspora
+ * @property array<string, string>|null $documents
+ * @property array<string, string|null>|null $guarantor_info
+ * @property Carbon|null $desired_start_date
+ * @property int $lease_duration_months
+ * @property string|null $security_deposit_months
+ * @property Carbon|null $submitted_at
+ * @property Carbon|null $owner_decided_at
+ * @property string|null $decision_note
+ * @property Carbon|null $created_at
+ * @property-read Listing|null $listing
+ * @property-read User $seeker
+ */
 class Application extends Model
 {
     use HasFactory;
@@ -21,6 +41,9 @@ class Application extends Model
         'documents' => 'array',
         'guarantor_info' => 'array',
         'lease_signed_at' => 'datetime',
+        'desired_start_date' => 'date',
+        'submitted_at' => 'datetime',
+        'owner_decided_at' => 'datetime',
         'status' => ApplicationStatus::class,
     ];
 
@@ -28,12 +51,18 @@ class Application extends Model
     // à implémenter à l'Étape 5 — `status` reste une chaîne libre ici pour ne
     // pas anticiper cette conception (voir docs/decisions/0002, point 6).
 
-    public function listing()
+    /**
+     * @return BelongsTo<Listing, $this>
+     */
+    public function listing(): BelongsTo
     {
         return $this->belongsTo(Listing::class);
     }
 
-    public function seeker()
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function seeker(): BelongsTo
     {
         return $this->belongsTo(User::class, 'seeker_id');
     }

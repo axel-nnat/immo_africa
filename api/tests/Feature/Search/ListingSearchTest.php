@@ -1,9 +1,14 @@
 <?php
 
+use App\Enums\BoostPlan;
 use App\Enums\ListingStatus;
 use App\Enums\PropertyType;
 use App\Enums\UsageClass;
 use App\Models\Listing;
+use App\Models\ListingEvaluation;
+use App\Models\User;
+use App\Services\Inspection\IndiceImmoAfricaService;
+use App\Services\Listings\BoostOrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\WaitsForMeilisearchIndexing;
@@ -231,4 +236,23 @@ it('n’inclut aucun champ de modération interne dans les résultats de recherc
         'moderation_reason_code',
         'moderation_message',
     );
+});
+
+it('met la recherche à jour après une mise en avant et une inspection', function () {
+    $listing = publishSearchableListing(['usage_class' => UsageClass::Residential, 'indice_immoafrica' => null, 'boosted_until' => null]);
+    $this->waitUntilListingIdsIndexed([$listing->id]);
+    $result = fn (): array => $this->getJson('/api/v1/search?usage_class=residential')->json('data.results.0') ?? [];
+    expect($result()['is_boosted'])->toBeFalse();
+
+    $boosts = app(BoostOrderService::class);
+    $boosts->activate($boosts->createOrder($listing, BoostPlan::OneWeek));
+    app(IndiceImmoAfricaService::class)->refreshAndPersist(ListingEvaluation::create([
+        'listing_id' => $listing->id,
+        'inspector_id' => User::factory()->create()->id,
+        'category_scores' => [],
+        'risk_flags' => [],
+        'inspected_at' => now(),
+    ]));
+
+    expect($this->waitUntilSearchable(fn (): bool => $result()['is_boosted'] && $result()['indice_immoafrica'] !== null))->toBeTrue();
 });

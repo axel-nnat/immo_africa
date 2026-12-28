@@ -16,8 +16,11 @@ use App\Services\Payments\CinetPayClient;
 use App\Services\Payments\CinetPaySignatureVerifier;
 use App\Services\Payments\Contracts\PaymentGateway;
 use App\Services\Payments\Contracts\SignatureVerifier;
+use App\Services\Payments\PaymentAvailability;
+use App\Services\Payments\SimulatedPaymentGateway;
 use App\Services\Security\AntivirusScannerContract;
 use App\Services\Security\MockAntivirusScanner;
+use App\Services\Verification\ManualReviewOcrService;
 use App\Services\Verification\MockOcrService;
 use App\Services\Verification\OcrServiceContract;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -39,9 +42,16 @@ class AppServiceProvider extends ServiceProvider
         // switch sur config('immoafrica.*.driver') (déjà piloté par
         // SMS_DRIVER / OCR_DRIVER / ANTIVIRUS_DRIVER en .env).
         $this->app->bind(SmsProviderContract::class, MockSmsProvider::class);
-        $this->app->bind(OcrServiceContract::class, MockOcrService::class);
+        // L'OCR simulé valide n'importe quelle image : jamais hors du poste de
+        // développement et des tests, sinon le badge « Identité confirmée »
+        // ne prouve rien. Ailleurs, chaque CNI passe en relecture manuelle.
+        $this->app->bind(OcrServiceContract::class, fn () => $this->app->environment('local', 'testing')
+            ? new MockOcrService
+            : new ManualReviewOcrService);
         $this->app->bind(AntivirusScannerContract::class, MockAntivirusScanner::class);
-        $this->app->bind(PaymentGateway::class, fn () => new CinetPayClient(config('cinetpay')));
+        $this->app->bind(PaymentGateway::class, fn () => PaymentAvailability::simulated()
+            ? new SimulatedPaymentGateway
+            : new CinetPayClient(config('cinetpay')));
         $this->app->bind(SignatureVerifier::class, fn () => new CinetPaySignatureVerifier(
             (string) config('cinetpay.secret_key'),
             (array) config('cinetpay.signature_fields'),
@@ -79,6 +89,9 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('payments-read', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
+        RateLimiter::for('payments-write', function (Request $request) {
+            return Limit::perMinute(20)->by($request->user()?->id ?: $request->ip());
         });
         RateLimiter::for('bookings-create', function (Request $request) {
             return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());

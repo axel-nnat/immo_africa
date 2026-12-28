@@ -23,7 +23,9 @@
         <tr><td class="label">Bailleur (propriétaire)</td><td>{{ $landlord_name }} — {{ $landlord_phone }}</td></tr>
         <tr><td class="label">Locataire</td><td>{{ $tenant_name }} — {{ $tenant_phone }}</td></tr>
     </table>
-    <p style="font-size:10px;color:#5B6169;">Les deux parties ont été vérifiées par ImmoAfrica (identité, téléphone) préalablement à la signature.</p>
+    <p style="font-size:10px;color:#5B6169;">{{ $identities_verified
+        ? 'L’identité et le téléphone des deux parties ont été vérifiés par ImmoAfrica avant la signature.'
+        : 'Le téléphone des deux parties a été vérifié par ImmoAfrica. L’identité d’au moins une partie n’est pas encore vérifiée.' }}</p>
 
     <h2>2. Description du bien</h2>
     <table>
@@ -39,7 +41,7 @@
     <table>
         <tr><td class="label">Loyer mensuel</td><td class="fcfa">{{ number_format($monthly_rent, 0, ',', ' ') }} FCFA / mois</td></tr>
         <tr><td class="label">Charges locatives</td><td class="fcfa">{{ $monthly_charges !== null ? number_format($monthly_charges, 0, ',', ' ').' FCFA / mois' : 'Aucune charge séparée' }}</td></tr>
-        <tr><td class="label">Dépôt de garantie (caution)</td><td class="fcfa">{{ number_format($deposit_amount, 0, ',', ' ') }} FCFA — conservé sous séquestre bancaire pendant toute la durée du bail</td></tr>
+        <tr><td class="label">Dépôt de garantie (caution)</td><td class="fcfa">{{ number_format($deposit_amount, 0, ',', ' ') }} FCFA — conservé sous séquestre pendant toute la durée du bail</td></tr>
     </table>
 
     <h2>4. Durée et renouvellement</h2>
@@ -62,7 +64,7 @@
     Tribunal de Première Instance du lieu du bien.</p>
 
     <h2>7. Séquestre</h2>
-    <p>Le premier loyer et la caution transitent par un compte séquestre bancaire, jamais par un
+    <p>Le premier loyer et la caution transitent par un compte séquestre, jamais par un
     compte ImmoAfrica ou personnel. La caution reste bloquée pendant toute la durée du bail. Le
     loyer n'est débloqué au bailleur qu'après confirmation de la remise des clés sur la plateforme.</p>
 

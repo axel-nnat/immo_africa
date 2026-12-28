@@ -46,7 +46,7 @@ class ListingController extends Controller
             return ApiResponse::error('Annonce introuvable.', status: 404);
         }
 
-        return ApiResponse::success(new ListingResource($listing));
+        return ApiResponse::success(new ListingResource($listing->load('owner')));
     }
 
     public function update(UpdateListingRequest $request, Listing $listing): JsonResponse
@@ -72,6 +72,10 @@ class ListingController extends Controller
     {
         if (! $request->user()?->can('submit', $listing)) {
             return ApiResponse::error('Action non autorisée.', status: 403);
+        }
+        // Une annonce archivée ne compte plus dans la limite : la remettre en ligne la recompte.
+        if ($listing->status === ListingStatus::Archived && ! $request->user()->can('create', Listing::class)) {
+            return ApiResponse::error('Vous avez atteint le nombre d’annonces gratuites en ligne.', status: 403);
         }
 
         try {

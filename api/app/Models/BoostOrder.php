@@ -6,6 +6,9 @@ use App\Enums\BoostOrderStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property-read Listing|null $listing
+ */
 class BoostOrder extends Model
 {
     use HasFactory;

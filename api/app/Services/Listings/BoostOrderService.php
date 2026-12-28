@@ -34,7 +34,9 @@ class BoostOrderService
 
     public function activate(BoostOrder $order): BoostOrder
     {
-        $startsAt = now();
+        // Une annonce déjà en avant est prolongée : les jours payés s'ajoutent.
+        $current = Listing::query()->whereKey($order->listing_id)->first()?->boosted_until;
+        $startsAt = $current !== null && $current->isFuture() ? $current : now();
         $endsAt = $startsAt->clone()->addDays($order->duration_days);
 
         DB::transaction(function () use ($order, $startsAt, $endsAt) {
@@ -44,7 +46,9 @@ class BoostOrderService
                 'ends_at' => $endsAt,
             ])->save();
 
-            Listing::whereKey($order->listing_id)->update(['boosted_until' => $endsAt]);
+            // Enregistré par le modèle, pour que la recherche soit réindexée.
+            Listing::query()->whereKey($order->listing_id)->first()
+                ?->forceFill(['boosted_until' => $endsAt])->save();
         });
 
         $order = $order->refresh();
@@ -76,7 +80,8 @@ class BoostOrderService
                 // matcher — ou ne jamais matcher — de façon imprévisible.
                 Listing::where('id', $order->listing_id)
                     ->where('boosted_until', $order->ends_at->format('Y-m-d H:i:s'))
-                    ->update(['boosted_until' => null]);
+                    ->first()
+                    ?->forceFill(['boosted_until' => null])->save();
             });
         }
 

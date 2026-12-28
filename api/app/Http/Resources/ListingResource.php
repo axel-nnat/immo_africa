@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Listing;
 use App\Services\Listings\ListingLocationFormatter;
+use App\Support\ApproximatePosition;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -41,8 +42,8 @@ class ListingResource extends JsonResource
                 $this->neighborhood,
                 $this->city,
             ),
-            'lat' => $this->lat,
-            'lng' => $this->lng,
+            'lat' => ApproximatePosition::round($this->lat),
+            'lng' => ApproximatePosition::round($this->lng),
 
             'amenities' => $this->amenities ?? [],
             'photo_urls' => $this->photo_urls ?? [],
@@ -56,9 +57,23 @@ class ListingResource extends JsonResource
             'expires_at' => $this->expires_at,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
+
+            // Jamais le nom complet ni le téléphone : la fiche est publique.
+            'owner' => $this->whenLoaded('owner', fn (): array => [
+                'display_name' => $this->owner->publicName(),
+                'identity_verified' => $this->owner->identity_verified,
+            ]),
         ];
 
         $viewer = $request->user('sanctum');
+        $isOwner = $viewer !== null && (int) $viewer->getKey() === (int) $this->owner_id;
+
+        // Position exacte réservée au propriétaire et à la modération.
+        if ($isOwner || ($viewer !== null && $viewer->can('access-admin'))) {
+            $resource['lat'] = $this->lat;
+            $resource['lng'] = $this->lng;
+        }
+
         if ($viewer !== null && $viewer->can('access-admin')) {
             return [
                 ...$resource,
@@ -70,7 +85,7 @@ class ListingResource extends JsonResource
             ];
         }
 
-        if ((int) $viewer?->getKey() === (int) $this->owner_id) {
+        if ($isOwner) {
             return [
                 ...$resource,
                 'moderation_reason_code' => $this->moderation_reason_code,

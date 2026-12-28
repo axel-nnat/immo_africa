@@ -12,7 +12,9 @@ use App\Jobs\UploadListingVideo;
 use App\Models\Listing;
 use App\Services\Listings\ListingModerationService;
 use App\Services\Security\AntivirusScannerContract;
+use App\Support\StoredFileName;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -26,9 +28,8 @@ use Illuminate\Support\Str;
  * fichier (Tome III 6.1 — "chaque fichier téléversé", pas seulement la
  * CNI). Réutilise AntivirusScannerContract, dont le commentaire d'origine
  * (Étape 1) anticipait déjà explicitement ce cas d'usage. Chaque fichier
- * est d'abord mis en scène sur le disque local (storeAs avec le nom
- * client original, même motif que DocumentController — nécessaire pour
- * que le mock déclenche sur un nom de fichier), scanné, puis seulement
+ * est d'abord mis en scène sur le disque local (nom unique, voir
+ * StoredFileName), scanné, puis seulement
  * transféré vers R2 si propre.
  */
 class ListingMediaController extends Controller
@@ -56,7 +57,7 @@ class ListingMediaController extends Controller
         $stagedPaths = [];
 
         foreach ($files as $file) {
-            $stagedPaths[] = $file->storeAs('tmp/listing-photos', $file->getClientOriginalName(), 'local');
+            $stagedPaths[] = $file->storeAs('tmp/listing-photos', StoredFileName::for($file), 'local');
         }
 
         foreach ($stagedPaths as $stagedPath) {
@@ -111,11 +112,30 @@ class ListingMediaController extends Controller
         );
     }
 
+    public function destroyPhoto(Request $request, Listing $listing, string $photoId): JsonResponse
+    {
+        if (! $request->user()->can('update', $listing)) {
+            return ApiResponse::error('Action non autorisée.', status: 403);
+        }
+
+        $listing = $this->moderation->removePhoto($listing, $photoId);
+
+        if ($listing === null) {
+            return ApiResponse::error('Photo introuvable.', status: 404);
+        }
+
+        // Fichiers supprimés après la base : en cas d'échec il reste un fichier
+        // orphelin, jamais une annonce qui pointe vers une image absente.
+        Storage::disk('r2')->deleteDirectory("listings/{$listing->id}/photos/{$photoId}");
+
+        return ApiResponse::success(new ListingResource($listing), 'Photo retirée.');
+    }
+
     public function storeVideo(StoreListingVideoRequest $request, Listing $listing): JsonResponse
     {
         $file = $request->file('video');
         $local = Storage::disk('local');
-        $tempPath = $file->storeAs('tmp/listing-videos', $file->getClientOriginalName(), 'local');
+        $tempPath = $file->storeAs('tmp/listing-videos', StoredFileName::for($file), 'local');
 
         if (! $this->antivirusScanner->scan($local->path($tempPath))) {
             $local->delete($tempPath);

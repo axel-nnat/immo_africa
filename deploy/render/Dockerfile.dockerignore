@@ -1,0 +1,12 @@
+**/.env
+**/.env.*
+**/node_modules
+**/vendor
+.git
+mobile
+docs
+web/.next
+api/tests
+api/bootstrap/cache/*.php
+api/public/storage
+api/storage/logs/*

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import {
-  getModerationQueue,
-  submitModerationDecision,
-} from "@/lib/api/moderation";
+import { useEffect, useState } from "react";
+import { Notice } from "@/components/primitives";
+import { PinIcon } from "@/components/search/PinIcon";
+import { getModerationQueue, submitModerationDecision } from "@/lib/api/moderation";
 import type { ModerationDecision, ModerationListing } from "@/lib/api/moderation";
+import { photoUrl } from "@/lib/api/listings";
+import { formatFcfa, formatPricePeriodSuffix } from "@/lib/format";
 
 const REASONS = [
   ["fraud_suspected", "Suspicion de fraude"],
@@ -17,215 +18,258 @@ const REASONS = [
   ["other", "Autre motif"],
 ] as const;
 
-export function ModerationQueue() {
-  const [token, setToken] = useState("");
-  const [authenticated, setAuthenticated] = useState(false);
-  const [listings, setListings] = useState<ModerationListing[]>([]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+const DONE: Record<ModerationDecision, string> = {
+  approve: "Annonce approuvée : elle est en ligne.",
+  reject: "Annonce rejetée : le propriétaire voit votre message.",
+  "request-correction": "Correction demandée : le propriétaire voit votre message.",
+};
+
+const SLA_TONES = {
+  ok: "bg-forest-tint text-forest-ink",
+  warning: "bg-ocre-tint text-ocre-ink",
+  breached: "bg-terracotta-tint text-terracotta-ink",
+};
+
+function duration(minutes: number): string {
+  const total = Math.max(0, Math.round(minutes));
+  if (total < 60) return `${total} min`;
+  if (total < 48 * 60) return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, "0")}`;
+  return `${Math.floor(total / (24 * 60))} jours`;
+}
+
+function slaLabel(sla: NonNullable<ModerationListing["sla"]>): string {
+  if (sla.state === "breached") return `En retard, reçue il y a ${duration(sla.elapsed_minutes)}`;
+  return `Encore ${duration(sla.remaining_minutes)}`;
+}
+
+function ReviewPanel({
+  listing,
+  busy,
+  onDecide,
+}: {
+  listing: ModerationListing;
+  busy: boolean;
+  onDecide: (decision: ModerationDecision, data: { reason_code?: string; message?: string }) => void;
+}) {
   const [reason, setReason] = useState<string>(REASONS[0][0]);
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const photos = listing.photo_urls.map(photoUrl).filter((url) => url !== null);
+  const preparing = listing.photo_urls.length - photos.length - listing.media.failed_count;
+  const place = [listing.neighborhood, listing.city].filter(Boolean).join(", ") || "Localisation non communiquée";
+  const risk = listing.flags.reduce((sum, flag) => sum + flag.points, 0);
 
-  const selected = listings.find((listing) => listing.id === selectedId) ?? null;
-
-  async function loadQueue(value = token) {
-    if (!value.trim()) {
-      setError("Saisissez un jeton administrateur.");
+  function decide(decision: ModerationDecision) {
+    if (decision === "approve") {
+      onDecide(decision, {});
       return;
     }
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const queue = await getModerationQueue(value.trim());
-      setToken(value.trim());
-      setAuthenticated(true);
-      setListings(queue);
-      setSelectedId(queue[0]?.id ?? null);
-    } catch (cause) {
-      setAuthenticated(false);
-      setListings([]);
-      setSelectedId(null);
-      setError(cause instanceof Error ? cause.message : "Impossible de charger la file.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function decide(decision: ModerationDecision) {
-    if (!selected) return;
-    if (decision !== "approve" && message.trim().length < 5) {
-      setError("Ajoutez un message d’au moins 5 caractères pour cette décision.");
+    if (message.trim().length < 5) {
+      setError("Écrivez au moins 5 caractères au propriétaire.");
       return;
     }
-    setBusy(true);
     setError(null);
-    setNotice(null);
-    try {
-      await submitModerationDecision(selected.id, decision, token, {
-        ...(decision === "reject" ? { reason_code: reason } : {}),
-        ...(decision !== "approve" ? { message: message.trim() } : {}),
-      });
-      setNotice("Décision enregistrée.");
-      setMessage("");
-      await loadQueue(token);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "La décision n’a pas été enregistrée.");
-    } finally {
-      setBusy(false);
-    }
+    onDecide(decision, { ...(decision === "reject" ? { reason_code: reason } : {}), message: message.trim() });
   }
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-8">
-      <header className="mb-6">
-        <h1 className="font-serif text-3xl font-medium text-ink">Modération des annonces</h1>
-        <p className="mt-2 text-sm text-ink-soft">
-          Accès réservé aux administrateurs. Le jeton reste en mémoire dans cet onglet et n’est pas conservé.
-        </p>
-      </header>
-
-      <form
-        className="mb-6 flex flex-col gap-3 rounded-[14px] border border-hairline bg-surface p-4 sm:flex-row"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void loadQueue();
-        }}
-      >
-        <label className="flex-1 text-sm font-medium text-ink">
-          Jeton API administrateur
-          <input
-            type="password"
-            autoComplete="off"
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-            className="mt-1 block w-full rounded-lg border border-hairline bg-white px-3 py-2 font-normal"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={busy}
-          className="self-end rounded-full bg-forest px-5 py-2 font-medium text-white disabled:opacity-60"
-        >
-          {busy ? "Chargement…" : "Charger la file"}
-        </button>
-      </form>
-
-      {error && <p className="mb-4 rounded-lg bg-terracotta-tint p-3 text-sm text-terracotta" role="alert">{error}</p>}
-      {notice && <p className="mb-4 rounded-lg bg-forest-tint p-3 text-sm text-forest" role="status">{notice}</p>}
-
-      {authenticated && (
-        <div className="grid gap-5 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.6fr)]">
-          <nav aria-label="Annonces en attente" className="rounded-[14px] border border-hairline bg-surface p-3">
-            <h2 className="px-2 pb-2 font-medium text-ink">En attente ({listings.length})</h2>
-            {listings.length === 0 ? (
-              <p className="px-2 py-4 text-sm text-ink-soft">La file est vide.</p>
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {listings.map((listing) => (
-                  <li key={listing.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedId(listing.id);
-                        setMessage("");
-                        setError(null);
-                      }}
-                      aria-current={listing.id === selectedId ? "true" : undefined}
-                      className="w-full rounded-lg px-3 py-2 text-left hover:bg-page aria-[current=true]:bg-forest-tint"
-                    >
-                      <span className="block font-medium text-ink">{listing.title || `Annonce #${listing.id}`}</span>
-                      <span className="block text-sm text-ink-soft">{listing.city || "Ville non précisée"}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </nav>
-
-          {selected && (
-            <article className="rounded-[14px] border border-hairline bg-surface p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-mono text-xs text-ink-muted">Annonce #{selected.id}</p>
-                  <h2 className="mt-1 font-serif text-2xl font-medium text-ink">{selected.title || "Sans titre"}</h2>
-                  <p className="mt-1 text-sm text-ink-soft">
-                    {selected.landmark || selected.neighborhood || selected.city || "Localisation non communiquée"}
-                    {selected.neighborhood && selected.landmark ? `, ${selected.neighborhood}` : ""}
-                    {selected.city ? `, ${selected.city}` : ""}
-                  </p>
-                </div>
-                {selected.sla && (
-                  <p
-                    className="rounded-full bg-page px-3 py-1 text-sm font-medium"
-                    aria-label={`SLA ${selected.sla.state}, ${selected.sla.elapsed_minutes} minutes écoulées`}
-                  >
-                    {selected.sla.state === "ok"
-                      ? `${selected.sla.remaining_minutes} min restantes`
-                      : selected.sla.state === "warning"
-                        ? `À traiter bientôt — ${selected.sla.remaining_minutes} min`
-                        : `SLA dépassé — ${selected.sla.elapsed_minutes} min`}
-                  </p>
-                )}
-              </div>
-
-              <p className="mt-4 whitespace-pre-wrap text-sm text-ink-soft">{selected.description || "Aucune description."}</p>
-              <p className="mt-3 font-mono font-medium text-ink">
-                {new Intl.NumberFormat("fr-FR").format(selected.price)} FCFA / {selected.price_period}
-              </p>
-              <p className="mt-2 text-sm text-ink-soft">
-                {selected.photo_urls.length} photo(s), {selected.media.failed_count} média(s) en échec
-                {selected.video_url ? ", vidéo présente" : ""}
-              </p>
-              {selected.flags.length > 0 && (
-                <ul className="mt-3 flex flex-wrap gap-2" aria-label="Signaux de risque">
-                  {selected.flags.map((flag) => (
-                    <li key={flag.code} className="rounded-full bg-page px-3 py-1 text-xs text-ink-soft">
-                      {flag.label_fr} (+{flag.points})
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <label className="mt-5 block text-sm font-medium text-ink">
-                Motif du rejet
-                <select
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  className="mt-1 block w-full rounded-lg border border-hairline bg-white px-3 py-2"
-                >
-                  {REASONS.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-                </select>
-              </label>
-              <label className="mt-3 block text-sm font-medium text-ink">
-                Message au propriétaire (obligatoire pour rejeter ou demander une correction)
-                <textarea
-                  value={message}
-                  onChange={(event) => setMessage(event.target.value)}
-                  minLength={5}
-                  maxLength={2000}
-                  rows={3}
-                  className="mt-1 block w-full rounded-lg border border-hairline bg-white px-3 py-2 font-normal"
+    <article className="card flex min-w-0 flex-col gap-4 p-6">
+      {photos.length > 0 ? (
+        <ul aria-label="Photos de l’annonce" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {photos.map((url, index) => (
+            <li key={url} className={index === 0 ? "col-span-full" : ""}>
+              <a href={url} target="_blank" rel="noreferrer" aria-label={`Ouvrir la photo ${index + 1} en grand`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={url}
+                  alt={`Photo ${index + 1}`}
+                  className={`w-full rounded-[10px] bg-hairline object-cover ${index === 0 ? "aspect-[21/9]" : "aspect-[4/3]"}`}
                 />
-              </label>
-
-              <div className="mt-5 flex flex-wrap gap-2">
-                <button type="button" disabled={busy} onClick={() => void decide("approve")} className="rounded-full bg-forest px-4 py-2 text-sm font-medium text-white disabled:opacity-60">
-                  Approuver
-                </button>
-                <button type="button" disabled={busy} onClick={() => void decide("request-correction")} className="rounded-full border border-hairline px-4 py-2 text-sm font-medium text-ink disabled:opacity-60">
-                  Demander une correction
-                </button>
-                <button type="button" disabled={busy} onClick={() => void decide("reject")} className="rounded-full bg-terracotta px-4 py-2 text-sm font-medium text-white disabled:opacity-60">
-                  Rejeter
-                </button>
-              </div>
-            </article>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Notice tone="warning">Aucune photo à afficher.</Notice>
+      )}
+      <div className="flex flex-wrap justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <h2 className="font-serif text-[26px] font-semibold leading-tight">{listing.title || "Sans titre"}</h2>
+          {listing.landmark && (
+            <span className="inline-flex items-center gap-1.5 text-[15px]">
+              <PinIcon />
+              {listing.landmark}
+            </span>
+          )}
+          <span className="text-ink-soft">
+            {place} · {listing.photo_urls.length} photo{listing.photo_urls.length > 1 ? "s" : ""}
+            {listing.video_url ? ", vidéo présente" : ""}
+          </span>
+          <span className="text-ink-soft">Déposée par {listing.owner.name ?? `le compte n° ${listing.owner.id}`}</span>
+        </div>
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          <span className="font-mono text-lg font-semibold">
+            {formatFcfa(listing.price)} {formatPricePeriodSuffix(listing.price_period as "month" | "day" | "one_time")}
+          </span>
+          {listing.sla && (
+            <span className={`rounded-full px-[11px] py-1 text-[13px] font-semibold ${SLA_TONES[listing.sla.state]}`}>
+              {slaLabel(listing.sla)}
+            </span>
           )}
         </div>
+      </div>
+      <p className="whitespace-pre-wrap text-ink-soft">{listing.description || "Aucune description."}</p>
+
+      {preparing > 0 && (
+        <Notice tone="warning">
+          {preparing} photo(s) encore en préparation. L’approbation sera possible une fois ce traitement terminé.
+        </Notice>
       )}
-    </section>
+      {listing.media.failed_count > 0 && <Notice tone="warning">{listing.media.failed_count} fichier(s) illisible(s).</Notice>}
+      {listing.flags.length > 0 ? (
+        <div>
+          <strong>Signaux de risque : {risk} points</strong>
+          <ul className="mt-1 list-disc pl-5 text-ink-soft">
+            {listing.flags.map((flag) => (
+              <li key={flag.code}>
+                {flag.label_fr} (+{flag.points})
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <Notice tone="success">Aucun signal de risque détecté.</Notice>
+      )}
+
+      <label className="field">
+        Motif en cas de rejet
+        <select className="control" value={reason} onChange={(event) => setReason(event.target.value)}>
+          {REASONS.map(([code, label]) => (
+            <option key={code} value={code}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        Message au propriétaire
+        <textarea
+          className="control"
+          rows={3}
+          maxLength={2000}
+          placeholder="Obligatoire pour demander une correction ou rejeter"
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+        />
+      </label>
+      {error && <Notice tone="error">{error}</Notice>}
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => decide("approve")}>
+          Approuver
+        </button>
+        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => decide("request-correction")}>
+          Demander une correction
+        </button>
+        <button type="button" className="btn btn-danger" disabled={busy} onClick={() => decide("reject")}>
+          Rejeter
+        </button>
+      </div>
+    </article>
+  );
+}
+
+export function ModerationQueue() {
+  const [queue, setQueue] = useState<{ listings: ModerationListing[]; total: number } | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [reloads, setReloads] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    getModerationQueue()
+      .then((result) => {
+        if (active) setQueue(result);
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Impossible de charger la file.");
+      })
+      .finally(() => {
+        if (active) setBusy(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloads]);
+
+  function reload() {
+    setBusy(true);
+    setError(null);
+    setReloads((count) => count + 1);
+  }
+
+  async function decide(id: number, decision: ModerationDecision, data: { reason_code?: string; message?: string }) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await submitModerationDecision(id, decision, data);
+      setNotice(DONE[decision]);
+      setSelectedId(null);
+      reload();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "La décision n’a pas été enregistrée.");
+      setBusy(false);
+    }
+  }
+
+  const listings = queue?.listings ?? [];
+  const selected = listings.find((listing) => listing.id === selectedId) ?? listings[0];
+
+  return (
+    <>
+      {error && <Notice tone="error">{error}</Notice>}
+      {notice && <Notice tone="success">{notice}</Notice>}
+      {queue === null && !error && <p className="text-ink-soft">Chargement…</p>}
+      <button type="button" className="btn btn-secondary self-start" disabled={busy} onClick={reload}>
+        Actualiser la file
+      </button>
+      {queue && !selected && (
+        <section className="card flex flex-col gap-2 p-6">
+          <h2 className="title-section">La file est vide</h2>
+          <p className="text-ink-soft">Toutes les annonces ont été traitées.</p>
+        </section>
+      )}
+      {queue && selected && (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(260px,1fr)_minmax(0,2.2fr)]">
+          <nav aria-label="Annonces en attente" className="card overflow-hidden">
+            <h2 className="px-5 py-4 font-semibold">En attente ({queue.total})</h2>
+            <ul>
+              {listings.map((listing) => (
+                <li key={listing.id}>
+                  <button
+                    type="button"
+                    aria-pressed={listing.id === selected.id}
+                    onClick={() => {
+                      setSelectedId(listing.id);
+                      setError(null);
+                      setNotice(null);
+                    }}
+                    className={`block w-full border-t border-hairline px-5 py-3.5 text-left text-[15px] ${
+                      listing.id === selected.id ? "bg-forest-tint" : "hover:bg-page"
+                    }`}
+                  >
+                    <strong className="block text-base">{listing.title || `Annonce n° ${listing.id}`}</strong>
+                    <span className="text-ink-soft">{listing.city || "Ville non précisée"}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <ReviewPanel key={selected.id} listing={selected} busy={busy} onDecide={(decision, data) => void decide(selected.id, decision, data)} />
+        </div>
+      )}
+    </>
   );
 }

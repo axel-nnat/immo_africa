@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Rend `password` nullable : l'inscription (Tome II 1.3) est pilotée par
@@ -10,15 +12,13 @@ use Illuminate\Support\Facades\DB;
  * classiquement plus tard ; à défaut, l'utilisateur repasse toujours par un
  * nouvel OTP pour se connecter (voir docs/decisions/0008).
  *
- * Même technique que le nullable sur `email` (Étape 0, migration
- * 2026_08_15_000001_add_immoafrica_fields_to_users_table) : DB::statement
- * plutôt que Blueprint::change(), pour ne pas dépendre de doctrine/dbal.
+ * ->change() plutôt que du SQL MySQL : la démo tourne sur PostgreSQL.
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement('ALTER TABLE users MODIFY password VARCHAR(255) NULL');
+        Schema::table('users', fn (Blueprint $table) => $table->string('password')->nullable()->change());
     }
 
     public function down(): void
@@ -28,6 +28,6 @@ return new class extends Migration
         // de laisser le rollback échouer sur les lignes NULL existantes.
         // Documenté ici plutôt que silencieux.
         DB::statement("UPDATE users SET password = '' WHERE password IS NULL");
-        DB::statement('ALTER TABLE users MODIFY password VARCHAR(255) NOT NULL');
+        Schema::table('users', fn (Blueprint $table) => $table->string('password')->nullable(false)->change());
     }
 };

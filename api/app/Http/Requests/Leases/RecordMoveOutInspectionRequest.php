@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Leases;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class RecordMoveOutInspectionRequest extends FormRequest
 {
@@ -14,7 +15,13 @@ class RecordMoveOutInspectionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'photos' => ['required', 'array', 'min:1'],
+            // Photos envoyées depuis le site ; facultatives pour modifier une proposition déjà documentée.
+            'uploads' => ['nullable', 'array', 'max:8'],
+            'uploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'photos' => [
+                Rule::requiredIf(fn () => ! $this->hasFile('uploads') && empty($this->route('leaseTermination')->move_out_photos)),
+                'array', 'min:1',
+            ],
             'photos.*.url' => ['required', 'string'],
             'photos.*.taken_at' => ['nullable', 'date'],
             'deduction_amount' => ['nullable', 'integer', 'min:0'],

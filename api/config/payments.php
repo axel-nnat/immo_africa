@@ -7,6 +7,9 @@
  * à valider par le fondateur avant la bêta (décision 0031).
  */
 return [
+    // Démo en ligne (APP_ENV=staging) : paiements simulés, sans argent réel (décision 0042). Sans effet en production.
+    'simulated_on_staging' => (bool) env('PAYMENTS_SIMULATED_ON_STAGING', false),
+
     'installments' => [
         // Tome III 1.6 : loyer réglable en deux ou trois versements.
         'max_count' => (int) env('PAYMENTS_INSTALLMENTS_MAX', 3),
@@ -17,7 +20,7 @@ return [
         // Pénalité unique (non cumulative) en % du versement en retard. 0 = aucune pénalité.
         // DÉCISION 0035 (P5) : en PRODUCTION, laisser à 0 tant que la clause n'a pas été relue par un juriste
         // camerounais/OHADA et inscrite dans le bail. La valeur 2 ci-dessous sert au développement et aux tests.
-        'late_penalty_percent' => (float) env('PAYMENTS_LATE_PENALTY_PERCENT', 2),
+        'late_penalty_percent' => (float) env('PAYMENTS_LATE_PENALTY_PERCENT', env('APP_ENV') === 'production' ? 0 : 2),
 
         // DÉCISION 0035 (P1) : seuls ces paiements peuvent être réglés en plusieurs versements (Tome III 1.6 : « loyer »).
         // La caution, les frais et les réservations se règlent en UNE fois. Pour revenir sur la règle : modifier cette liste

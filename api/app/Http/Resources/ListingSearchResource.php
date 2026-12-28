@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Enums\PricePeriod;
 use App\Enums\UsageClass;
 use App\Services\Listings\ListingLocationFormatter;
+use App\Support\ApproximatePosition;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -46,8 +47,8 @@ class ListingSearchResource extends JsonResource
             'amenities' => $hit['amenities'] ?? [],
             'indice_immoafrica' => $hit['indice_immoafrica'],
             'is_boosted' => (bool) ($hit['is_boosted'] ?? false),
-            'lat' => $hit['_geo']['lat'] ?? null,
-            'lng' => $hit['_geo']['lng'] ?? null,
+            'lat' => ApproximatePosition::round($hit['_geo']['lat'] ?? null),
+            'lng' => ApproximatePosition::round($hit['_geo']['lng'] ?? null),
             'thumbnail_url' => $this->thumbnailUrl($hit['photo_urls'] ?? []),
         ];
     }

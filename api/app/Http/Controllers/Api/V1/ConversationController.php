@@ -14,15 +14,13 @@ use Illuminate\Http\Request;
 
 class ConversationController extends Controller
 {
-    public function __construct(private readonly ConversationService $conversations)
-    {
-    }
+    public function __construct(private readonly ConversationService $conversations) {}
 
     public function index(Request $request)
     {
         $conversations = Conversation::query()
             ->forParticipant($request->user()->id)
-            ->with(['participantOne', 'participantTwo'])
+            ->with(['participantOne', 'participantTwo', 'listing'])
             ->orderByRaw('COALESCE(last_message_at, created_at) DESC')
             ->paginate(20);
 
@@ -54,7 +52,7 @@ class ConversationController extends Controller
             $recipient->id,
         );
 
-        return (new ConversationResource($conversation->load(['participantOne', 'participantTwo'])))
+        return (new ConversationResource($conversation->load(['participantOne', 'participantTwo', 'listing'])))
             ->response()
             ->setStatusCode(201);
     }
@@ -65,6 +63,6 @@ class ConversationController extends Controller
             return response()->json(['message' => "Vous n'avez pas accès à cette conversation."], 403);
         }
 
-        return new ConversationResource($conversation->load(['participantOne', 'participantTwo']));
+        return new ConversationResource($conversation->load(['participantOne', 'participantTwo', 'listing']));
     }
 }

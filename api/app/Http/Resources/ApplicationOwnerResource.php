@@ -2,7 +2,9 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Application;
 use App\Services\Applications\ApplicationDocumentRequirements;
+use App\Services\Reliability\ReliabilityScoreService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -10,6 +12,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Vue propriétaire — Tome II §3.4 : "les documents originaux ne sont jamais
  * divulgués : seul un score de fiabilité accompagne la candidature."
  * Ni `documents` ni `guarantor_info` ne doivent JAMAIS apparaître ici.
+ *
+ * @mixin Application
  */
 class ApplicationOwnerResource extends JsonResource
 {
@@ -20,9 +24,15 @@ class ApplicationOwnerResource extends JsonResource
         return [
             'id' => $this->id,
             'listing_id' => $this->listing_id,
+            'listing' => ApplicationListingSummary::from($this->listing),
+            'seeker' => [
+                'id' => $this->seeker_id,
+                'display_name' => $this->seeker->publicName(),
+                'identity_verified' => $this->seeker->identity_verified,
+            ],
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
-            'seeker_reliability_score' => $this->seekerReliabilityScore(),
+            'seeker_reliability_score' => app(ReliabilityScoreService::class)->calculate($this->seeker),
             'is_diaspora' => (bool) $this->is_diaspora,
             'documents_complete' => $requirements->isComplete($this->resource),
             'guarantor_provided' => ! empty($this->guarantor_info['full_name'] ?? null),
@@ -32,18 +42,8 @@ class ApplicationOwnerResource extends JsonResource
                 ? (float) $this->security_deposit_months
                 : null,
             'submitted_at' => $this->submitted_at?->toIso8601String(),
+            'owner_decided_at' => $this->owner_decided_at?->toIso8601String(),
+            'decision_note' => $this->decision_note,
         ];
-    }
-
-    private function seekerReliabilityScore(): ?int
-    {
-        // NOTE : suppose App\Services\ReliabilityScoreService::calculate(User $user): int
-        // (service créé à l'Étape 1, cf. conventions "même pattern que IndiceImmoAfricaService").
-        // Si le nom réel diffère, un seul renommage ici suffit — voir MANIFEST.md.
-        if (! class_exists(\App\Services\ReliabilityScoreService::class)) {
-            return null;
-        }
-
-        return app(\App\Services\ReliabilityScoreService::class)->calculate($this->seeker);
     }
 }

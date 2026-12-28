@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\CniReviewController;
+use App\Http\Controllers\Api\V1\Admin\IdentityReviewController;
+use App\Http\Controllers\Api\V1\Admin\InspectionQueueController;
 use App\Http\Controllers\Api\V1\Admin\ListingModerationController;
 use App\Http\Controllers\Api\V1\ApplicationController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -9,12 +11,14 @@ use App\Http\Controllers\Api\V1\BoostOrderController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\DocumentController;
+use App\Http\Controllers\Api\V1\LeaseController;
 use App\Http\Controllers\Api\V1\LeaseTerminationController;
 use App\Http\Controllers\Api\V1\ListingController;
 use App\Http\Controllers\Api\V1\ListingInspectionController;
 use App\Http\Controllers\Api\V1\ListingMediaController;
 use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\RentPaymentController;
 use App\Http\Controllers\Api\V1\SavedSearchController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Responses\ApiResponse;
@@ -47,6 +51,9 @@ Route::prefix('v1')->group(function () {
 
         Route::post('/register', [AuthController::class, 'register'])
             ->middleware('auth:sanctum');
+
+        Route::post('/logout', [AuthController::class, 'logout'])
+            ->middleware('auth:sanctum');
     });
 
     Route::middleware('auth:sanctum')->group(function () {
@@ -65,10 +72,22 @@ Route::prefix('v1')->group(function () {
         Route::post('/users/me/device-tokens', [DeviceTokenController::class, 'store']);
         Route::delete('/users/me/device-tokens/{token}', [DeviceTokenController::class, 'destroy']);
 
+        // Étape 5 — Bail, loyers et remise des clés (Tome II §3.5 et §3.6).
+        Route::get('/leases', [LeaseController::class, 'index']);
+        Route::post('/applications/{application}/lease', [LeaseController::class, 'createFromApplication'])->middleware('throttle:applications');
+        Route::get('/leases/{lease}', [LeaseController::class, 'show']);
+        Route::get('/leases/{lease}/pdf', [LeaseController::class, 'downloadPdf']);
+        Route::get('/leases/{lease}/move-in-report', [LeaseController::class, 'downloadMoveInReport']);
+        Route::get('/leases/{lease}/photos/move-out/{index}', [LeaseController::class, 'moveOutPhoto'])->whereNumber('index');
+        Route::post('/leases/{lease}/key-handover', [LeaseController::class, 'confirmKeyHandover']);
+        Route::get('/rent-payments/{rentPayment}/quittance', [RentPaymentController::class, 'downloadQuittance']);
+        Route::post('/rent-payments/{rentPayment}/remind', [RentPaymentController::class, 'remind']);
+
         // Étape 5 — Résiliation de bail (Tome II §3.7).
         Route::post('/leases/{lease}/termination', [LeaseTerminationController::class, 'giveNotice']);
         Route::post('/lease-terminations/{leaseTermination}/move-out-inspection', [LeaseTerminationController::class, 'recordMoveOutInspection']);
         Route::post('/lease-terminations/{leaseTermination}/return-deposit', [LeaseTerminationController::class, 'finalizeReturn']);
+        Route::post('/lease-terminations/{leaseTermination}/accept', [LeaseTerminationController::class, 'accept']);
         Route::post('/lease-terminations/{leaseTermination}/dispute', [LeaseTerminationController::class, 'dispute']);
 
         // Étape 2, Lot 2B — Dossiers de candidature (Tome III 5.3)
@@ -84,6 +103,10 @@ Route::prefix('v1')->group(function () {
         // Défense en profondeur avec AdminCniReviewRequest::authorize().
         Route::middleware('can:access-admin')->prefix('admin')->group(function () {
             Route::post('/users/{user}/cni-review', [CniReviewController::class, 'review']);
+            Route::get('/identities', [IdentityReviewController::class, 'index']);
+            Route::get('/users/{user}/cni/{side}', [IdentityReviewController::class, 'file'])->whereIn('side', ['recto', 'verso']);
+            Route::get('/inspections', [InspectionQueueController::class, 'index']);
+            Route::get('/inspection-criteria', [InspectionQueueController::class, 'criteria']);
         });
         Route::prefix('admin/moderation')->group(function () {
             Route::get('/listings', [ListingModerationController::class, 'index']);
@@ -100,6 +123,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/listings', [ListingController::class, 'store']);
         Route::get('/listings/mine', [ListingController::class, 'indexMine']);
         Route::post('/listings/{listing}/photos', [ListingMediaController::class, 'storePhotos']);
+        Route::delete('/listings/{listing}/photos/{photoId}', [ListingMediaController::class, 'destroyPhoto'])->whereUuid('photoId');
         Route::post('/listings/{listing}/video', [ListingMediaController::class, 'storeVideo']);
         Route::put('/listings/{listing}', [ListingController::class, 'update']);
         Route::post('/listings/{listing}/submit', [ListingController::class, 'submit']);

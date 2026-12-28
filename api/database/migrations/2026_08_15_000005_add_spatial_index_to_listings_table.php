@@ -26,6 +26,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Colonne de consolidation propre à MySQL : la recherche par rayon passe par Meilisearch.
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            return;
+        }
+
         DB::statement(<<<'SQL'
         ALTER TABLE listings
         ADD COLUMN coordinates POINT
@@ -38,6 +43,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            return;
+        }
+
         DB::statement('ALTER TABLE listings DROP INDEX listings_coordinates_spatial');
         DB::statement('ALTER TABLE listings DROP COLUMN coordinates');
     }

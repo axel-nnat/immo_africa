@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Chat;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Volontairement minimal : id + téléphone (conditionnel) uniquement.
+ * Volontairement minimal : id, nom public abrégé et téléphone (conditionnel).
  * C'est le seul endroit où un numéro peut apparaître dans une réponse
- * /conversations — voir PhoneNumberMaskingTest. Champs d'affichage (nom,
- * rôle, avatar...) délibérément absents tant que je n'ai pas les noms de
- * colonnes réels du modèle User — à compléter dès confirmation.
+ * /conversations — voir PhoneNumberMaskingTest.
+ *
+ * @mixin User
  */
 class ConversationParticipantResource extends JsonResource
 {
@@ -25,6 +26,7 @@ class ConversationParticipantResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'display_name' => $this->resource?->publicName() ?? 'Compte supprimé',
             'phone' => $this->phoneVisible ? $this->phone : null,
         ];
     }

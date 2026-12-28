@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ListingDetailView } from "@/components/listings/ListingDetailView";
-import { getInspection, getListing, ListingApiError } from "@/lib/api/listings";
+import { getBlockedRanges, getInspection, getListing, ListingApiError } from "@/lib/api/listings";
+import { isBookable } from "@/lib/booking";
 import { CacheListingView } from "@/lib/offline/CacheListingView";
 
 interface ListingPageProps {
@@ -52,10 +53,12 @@ export default async function ListingPage({ params }: ListingPageProps) {
     );
   }
 
+  const blockedRanges = isBookable(detail) ? await getBlockedRanges(id) : null;
+
   return (
     <>
       <CacheListingView detail={detail} inspection={inspection} />
-      <ListingDetailView detail={detail} inspection={inspection} />
+      <ListingDetailView detail={detail} inspection={inspection} blockedRanges={blockedRanges} />
     </>
   );
 }

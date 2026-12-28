@@ -26,10 +26,11 @@ use Illuminate\Support\Facades\Validator;
 
 class BookingController extends Controller
 {
+    private const RELATIONS = ['listing.owner', 'seeker', 'reviews'];
+
     public function __construct(
         private readonly BookingService $bookings,
         private readonly BookingAvailability $availability,
-        private readonly BookingResponseService $responses,
         private readonly BookingVoucherService $vouchers,
         private readonly BookingQrTokenService $qrTokens,
         private readonly BookingReviewService $reviews,
@@ -38,14 +39,14 @@ class BookingController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $query = Booking::query()->with('listing');
+        $query = Booking::query()->with(self::RELATIONS);
 
         if ($user->role === 'seeker') {
             $query->where('seeker_id', $user->getKey());
-        } elseif ($user->role === 'owner') {
+        } elseif (in_array($user->role, ['owner', 'agent'], true)) {
             $query->whereHas('listing', fn ($listings) => $listings->where('owner_id', $user->getKey()));
         } elseif ($user->role !== 'admin') {
-            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN']], 403);
+            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN', 'message' => 'Action non autorisée.']], 403);
         }
 
         $bookings = $query->latest()->paginate(20);
@@ -65,7 +66,15 @@ class BookingController extends Controller
     {
         $seeker = $request->user();
         if (! $seeker->can('create', Booking::class)) {
-            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN']], 403);
+            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN', 'message' => 'Action non autorisée.']], 403);
+        }
+
+        // La préautorisation n'existe encore qu'en version simulée, interdite en production.
+        if (app()->environment('production')) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'BOOKINGS_NOT_OPEN', 'message' => 'La réservation en ligne n’est pas encore ouverte.'],
+            ], 503);
         }
 
         try {
@@ -86,31 +95,31 @@ class BookingController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => new BookingResource($booking->load('listing')),
+            'data' => new BookingResource($booking->load(self::RELATIONS)),
         ], $booking->wasRecentlyCreated ? 201 : 200);
     }
 
     public function show(Request $request, Booking $booking): JsonResponse
     {
         if (! $request->user()->can('view', $booking)) {
-            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN']], 403);
+            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN', 'message' => 'Action non autorisée.']], 403);
         }
 
         return response()->json([
             'success' => true,
-            'data' => new BookingResource($booking->load('listing')),
+            'data' => new BookingResource($booking->load(self::RELATIONS)),
         ]);
     }
 
-    public function respond(RespondToBookingRequest $request, Booking $booking): JsonResponse
+    public function respond(RespondToBookingRequest $request, Booking $booking, BookingResponseService $responses): JsonResponse
     {
         $owner = $request->user();
         if (! $owner->can('respond', $booking)) {
-            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN']], 403);
+            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN', 'message' => 'Action non autorisée.']], 403);
         }
 
         try {
-            $updated = $this->responses->respond(
+            $updated = $responses->respond(
                 $booking,
                 $owner,
                 $request->string('decision')->toString() === 'accept',
@@ -124,19 +133,19 @@ class BookingController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => new BookingResource($updated->load('listing')),
+            'data' => new BookingResource($updated->load(self::RELATIONS)),
         ]);
     }
 
-    public function cancel(Request $request, Booking $booking): JsonResponse
+    public function cancel(Request $request, Booking $booking, BookingResponseService $responses): JsonResponse
     {
         $actor = $request->user();
         if (! $actor->can('cancel', $booking)) {
-            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN']], 403);
+            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN', 'message' => 'Action non autorisée.']], 403);
         }
 
         try {
-            $updated = $this->responses->cancel($booking, $actor);
+            $updated = $responses->cancel($booking, $actor);
         } catch (BookingUnavailableException $exception) {
             return response()->json([
                 'success' => false,
@@ -146,14 +155,14 @@ class BookingController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => new BookingResource($updated->load('listing')),
+            'data' => new BookingResource($updated->load(self::RELATIONS)),
         ]);
     }
 
     public function qrCode(Request $request, Booking $booking): JsonResponse
     {
         if (! $request->user()->can('view', $booking)) {
-            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN']], 403);
+            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN', 'message' => 'Action non autorisée.']], 403);
         }
 
         try {
@@ -178,7 +187,7 @@ class BookingController extends Controller
     public function verifyQr(VerifyBookingQrRequest $request): JsonResponse
     {
         try {
-            $booking = $this->qrTokens->resolve($request->string('token')->toString());
+            $booking = $this->qrTokens->resolve(trim($request->string('token')->toString()));
         } catch (\LogicException $exception) {
             return response()->json([
                 'success' => false,
@@ -189,18 +198,23 @@ class BookingController extends Controller
         if ($booking === null) {
             return response()->json([
                 'success' => false,
-                'error' => ['code' => 'INVALID_BOOKING_QR'],
+                'error' => ['code' => 'INVALID_BOOKING_QR', 'message' => 'Ce code ne correspond à aucune réservation acceptée.'],
             ], 422);
         }
 
         if (! $request->user()->can('verifyQr', $booking)) {
-            return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN']], 403);
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'FORBIDDEN', 'message' => 'Cette réservation ne concerne pas une de vos annonces.'],
+            ], 403);
         }
 
         return response()->json([
             'success' => true,
             'data' => [
                 'reference' => $booking->reference,
+                'guest_name' => $booking->seeker->publicName(),
+                'listing_title' => $booking->listing->title,
                 'start_at' => $booking->start_at->toDateString(),
                 'end_at' => $booking->end_at->toDateString(),
                 'status' => $booking->status->value,

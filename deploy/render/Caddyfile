@@ -1,0 +1,52 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+	servers {
+		# Seul le proxy de Render atteint ce conteneur, et il fixe ces en-têtes.
+		trusted_proxies static 0.0.0.0/0 ::/0
+		client_ip_headers CF-Connecting-IP True-Client-IP X-Forwarded-For
+	}
+}
+
+(laravel) {
+	rewrite * /index.php
+	reverse_proxy 127.0.0.1:9000 {
+		transport fastcgi {
+			root /srv/api/public
+			split .php
+			env REMOTE_ADDR {client_ip}
+			env HTTPS on
+		}
+	}
+}
+
+:{$PORT} {
+	encode gzip
+	request_body {
+		max_size 20MB
+	}
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		# Une démo ne doit pas apparaître dans Google.
+		X-Robots-Tag noindex
+		-X-Powered-By
+	}
+	@api path /api/v1/* /api/webhooks/* /up
+	handle @api {
+		import laravel
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+}
+
+# Accès interne du site vers l'API.
+http://127.0.0.1:8081 {
+	bind 127.0.0.1
+	import laravel
+}

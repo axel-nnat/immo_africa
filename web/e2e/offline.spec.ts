@@ -28,10 +28,10 @@ test("keeps at most 50 recent listings and the latest detail available offline",
   });
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Appartement lumineux de test 51" })
-      .or(page.getByRole("link", { name: "Appartement lumineux de test 51" })),
-  ).toBeVisible();
+  // Connecté, une page rechargée reste la vraie page, jamais la version hors-ligne.
+  await expect(page.getByRole("heading", { name: "Appartement lumineux de test 51" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Navigation principale" })).toBeVisible();
+  await expect(page.getByText("Mode hors-ligne actif")).toHaveCount(0);
 
   await context.setOffline(true);
   await page.goto("/annonce/51");

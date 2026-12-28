@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Listings;
 
 use App\Enums\ListingModerationDecision;
+use App\Enums\LeaseStatus;
 use App\Enums\ListingStatus;
 use App\Exceptions\ListingModerationConflict;
+use App\Models\Lease;
 use App\Models\Listing;
 use App\Models\User;
 use App\Notifications\ListingModerationDecisionNotification;
@@ -23,8 +25,11 @@ final class ListingModerationService
         return DB::transaction(function () use ($listing): Listing {
             $locked = Listing::query()->lockForUpdate()->findOrFail($listing->getKey());
 
-            if (! in_array($locked->status, [ListingStatus::Draft, ListingStatus::Rejected], true)) {
-                throw new ListingModerationConflict('Seule une annonce en brouillon ou rejetée peut être soumise.');
+            if (! in_array($locked->status, [ListingStatus::Draft, ListingStatus::Rejected, ListingStatus::Archived], true)) {
+                throw new ListingModerationConflict('Seule une annonce en brouillon, rejetée ou archivée peut être soumise.');
+            }
+            if (Lease::query()->where('listing_id', $locked->id)->where('status', '!=', LeaseStatus::Terminated->value)->exists()) {
+                throw new ListingModerationConflict('Ce bien est loué : l’annonce pourra revenir en ligne à la fin du bail.');
             }
 
             $riskScore = $this->riskScoreService->calculate($locked);
@@ -77,6 +82,38 @@ final class ListingModerationService
             unset($entry);
 
             $locked->photo_urls = [...$photos, ...$entries];
+            $this->markForReviewIfPublished($locked);
+            $locked->save();
+
+            return $locked->refresh();
+        }, attempts: 3);
+    }
+
+    /**
+     * Retire une photo et renumérote les suivantes. Renvoie null si l'annonce
+     * ne contient pas cette photo.
+     */
+    public function removePhoto(Listing $listing, string $photoId): ?Listing
+    {
+        return DB::transaction(function () use ($listing, $photoId): ?Listing {
+            $locked = Listing::query()->lockForUpdate()->findOrFail($listing->getKey());
+            $photos = $locked->photo_urls ?? [];
+            $remaining = array_values(array_filter(
+                $photos,
+                static fn (mixed $photo): bool => ! is_array($photo) || ($photo['id'] ?? null) !== $photoId,
+            ));
+
+            if (count($remaining) === count($photos)) {
+                return null;
+            }
+
+            foreach ($remaining as $index => $photo) {
+                if (is_array($photo)) {
+                    $remaining[$index]['order'] = $index;
+                }
+            }
+
+            $locked->photo_urls = $remaining;
             $this->markForReviewIfPublished($locked);
             $locked->save();
 

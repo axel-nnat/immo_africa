@@ -21,6 +21,11 @@ return new class extends Migration
             $table->string('status', 20)->default('pending')->change();
         });
 
+        // PostgreSQL garde la liste de valeurs de l'ancien enum dans une contrainte.
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_status_check');
+        }
+
         // 2) Remapper les anciennes valeurs vers le nouvel enum PHP
         DB::table('payments')->where('status', 'completed')->update(['status' => 'succeeded']);
         DB::table('payments')->where('status', 'refunded')->update(['status' => 'needs_review']);

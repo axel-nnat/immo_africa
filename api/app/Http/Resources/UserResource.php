@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\CniReviewStatus;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -22,6 +23,7 @@ class UserResource extends JsonResource
             'phone' => $this->phone,
             'email' => $this->email,
             'whatsapp_number' => $this->whatsapp_number,
+            'city' => $this->city,
             'role' => $this->role,
             'verification' => [
                 'level' => $this->verification_level,
@@ -32,6 +34,7 @@ class UserResource extends JsonResource
                 'land_title_verified' => $this->land_title_verified,
             ],
             'cni_review_status' => $this->cni_review_status->value,
+            'cni_review_note' => $this->cni_review_status === CniReviewStatus::Rejected ? $this->cni_review_note : null,
             'reliability_score' => $this->reliability_score,
             'agent_certification_status' => $this->agent_certification_status,
             'profile_completed_at' => $this->profile_completed_at,

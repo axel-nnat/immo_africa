@@ -5,6 +5,7 @@ namespace App\Http\Requests\Concerns;
 use App\Enums\PricePeriod;
 use App\Enums\PropertyType;
 use App\Enums\UsageClass;
+use Illuminate\Support\Fluent;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 
@@ -36,9 +37,9 @@ trait HasListingCriteriaRules
             'neighborhood' => ['nullable', 'string', 'max:100'],
 
             'price_min' => ['nullable', 'numeric', 'min:0'],
-            'price_max' => ['nullable', 'numeric', 'gte:price_min'],
+            'price_max' => ['nullable', 'numeric', 'min:0', Rule::when(fn (Fluent $input): bool => filled($input->get('price_min')), 'gte:price_min')],
             'surface_min' => ['nullable', 'numeric', 'min:0'],
-            'surface_max' => ['nullable', 'numeric', 'gte:surface_min'],
+            'surface_max' => ['nullable', 'numeric', 'min:0', Rule::when(fn (Fluent $input): bool => filled($input->get('surface_min')), 'gte:surface_min')],
 
             'amenities' => ['nullable', 'array', 'max:10'],
             'amenities.*' => ['string', 'max:50'],

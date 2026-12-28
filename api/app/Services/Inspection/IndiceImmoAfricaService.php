@@ -77,9 +77,9 @@ class IndiceImmoAfricaService
         // Cache dénormalisé sur listings — affiché/indexé sans jointure
         // (Tome III 1.8 : l'indice est traité au même titre que le prix
         // ou la ville par Meilisearch, Étape 3).
-        Listing::whereKey($evaluation->listing_id)->update([
-            'indice_immoafrica' => $finalIndex,
-        ]);
+        // Enregistré par le modèle, pour que la recherche soit réindexée.
+        Listing::query()->findOrFail($evaluation->listing_id)
+            ->forceFill(['indice_immoafrica' => $finalIndex])->save();
 
         return $evaluation->refresh();
     }

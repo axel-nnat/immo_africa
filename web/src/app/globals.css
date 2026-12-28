@@ -1,46 +1,102 @@
 @import "tailwindcss";
 
-:root {
+/* Les jetons vivent dans @theme : c'est ce qui crée les classes bg-forest, text-ink, etc. */
+@theme {
   --color-page: #fbf9f6;
   --color-surface: #ffffff;
-  --color-hairline: #ece7df;
+  --color-hairline: #e4ddd1;
+  --color-control: #8f887c;
+  --color-sand: #efeae1;
+  --color-sand-ink: #4a4640;
+  --color-mist: #e8efe9;
 
   --color-forest: #145c46;
+  --color-forest-deep: #0f3d30;
+  --color-forest-ink: #0f4a38;
   --color-forest-tint: #e3eeeb;
   --color-indigo: #2b3a67;
   --color-indigo-tint: #e5e7ef;
   --color-ocre: #c98a2b;
+  --color-ocre-ink: #744a0c;
   --color-ocre-tint: #f5e9d5;
-  --color-terracotta: #b5502e;
+  --color-terracotta: #a24526;
+  --color-terracotta-ink: #8a3719;
   --color-terracotta-tint: #f5ded5;
 
   --color-ink: #1c1b19;
-  --color-ink-soft: #5b6169;
-  --color-ink-muted: #a9a39a;
-
-  --font-serif: var(--font-fraunces);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-ibm-plex-mono);
-
-  --radius-card: 14px;
+  --color-ink-soft: #555b63;
+  --color-ink-muted: #6f6a62;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-body {
-  background: var(--color-page);
-  color: var(--color-ink);
-}
+@layer base {
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    line-height: 1.5;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ocre);
+    outline-offset: 2px;
+  }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-center text-[15px] font-semibold leading-tight disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply border-forest bg-forest text-white hover:bg-forest-ink;
+  }
+  .btn-secondary {
+    @apply border-control bg-surface text-ink hover:border-forest hover:text-forest;
+  }
+  .btn-danger {
+    @apply border-terracotta bg-surface text-terracotta hover:bg-terracotta-tint;
+  }
+  .card {
+    @apply rounded-[14px] border border-hairline bg-surface;
+  }
+  .field {
+    @apply flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold;
+  }
+  .control {
+    @apply min-h-[46px] w-full rounded-[10px] border border-control bg-surface px-3.5 py-2.5 text-base font-normal text-ink placeholder:text-ink-muted;
+  }
+  .hint {
+    @apply text-sm font-normal text-ink-soft;
+  }
+  .title-page {
+    @apply font-serif text-[30px] font-semibold leading-[1.15] text-balance sm:text-[38px];
+  }
+  .title-section {
+    @apply font-serif text-2xl font-semibold leading-tight;
+  }
+  .data-table {
+    @apply w-full border-collapse text-left text-[15px];
+  }
+  .data-table th,
+  .data-table td {
+    @apply border-b border-hairline px-3 py-3 align-top first:pl-0 last:pr-0;
+  }
+  .data-table thead th {
+    @apply whitespace-nowrap text-sm font-semibold text-ink-soft;
+  }
+  .data-table tbody th {
+    @apply font-semibold;
+  }
+  .link {
+    @apply font-semibold text-forest underline underline-offset-4 hover:text-forest-deep;
+  }
 }

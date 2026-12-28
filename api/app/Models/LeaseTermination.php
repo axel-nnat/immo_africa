@@ -7,7 +7,18 @@ use App\Enums\TerminationInitiator;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $lease_id
+ * @property Carbon $effective_date
+ * @property Carbon|null $move_out_inspected_at
+ * @property int $deposit_deduction_amount
+ * @property array<int, array<string, mixed>>|null $move_out_photos
+ * @property DepositReturnStatus $deposit_return_status
+ * @property-read Lease $lease
+ */
 class LeaseTermination extends Model
 {
     use HasFactory;

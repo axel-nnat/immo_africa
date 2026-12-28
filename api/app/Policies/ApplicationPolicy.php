@@ -14,7 +14,7 @@ class ApplicationPolicy
             return true;
         }
 
-        if ($user->id === $application->listing->owner_id) {
+        if ($user->id === $application->listing?->owner_id) {
             // Le propriétaire ne voit le dossier qu'une fois transmis —
             // jamais un brouillon ou un dossier encore en vérification
             // interne (Tome II §3.4).
@@ -54,7 +54,7 @@ class ApplicationPolicy
 
     public function decide(User $user, Application $application): bool
     {
-        return $user->id === $application->listing->owner_id
+        return $user->id === $application->listing?->owner_id
             && $application->status === ApplicationStatus::ForwardedToOwner;
     }
 
@@ -66,6 +66,6 @@ class ApplicationPolicy
     public function createLease(User $user, Application $application): bool
     {
         return $application->status === ApplicationStatus::Accepted
-            && ($user->id === $application->seeker_id || $user->id === $application->listing->owner_id);
+            && ($user->id === $application->seeker_id || $user->id === $application->listing?->owner_id);
     }
 }

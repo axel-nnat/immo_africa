@@ -5,10 +5,13 @@ namespace App\Services\Leases;
 use App\Enums\ApplicationStatus;
 use App\Enums\DepositStatus;
 use App\Enums\LeaseStatus;
+use App\Enums\ListingStatus;
 use App\Enums\RentEscrowStatus;
+use App\Exceptions\LeaseActionNotAllowedException;
 use App\Exceptions\LeaseCreationNotAllowedException;
 use App\Models\Application;
 use App\Models\Lease;
+use App\Models\Listing;
 use App\Services\Applications\ApplicationStateMachine;
 use Illuminate\Support\Facades\DB;
 
@@ -36,7 +39,11 @@ class LeaseCreationService
         }
 
         return DB::transaction(function () use ($application) {
-            $listing = $application->listing;
+            // Verrou : deux dossiers acceptés ne peuvent pas devenir deux baux du même bien.
+            $listing = Listing::query()->lockForUpdate()->findOrFail($application->listing_id);
+            if (Lease::query()->where('listing_id', $listing->id)->where('status', '!=', LeaseStatus::Terminated->value)->exists()) {
+                throw new LeaseActionNotAllowedException('Ce bien vient d’être loué à une autre personne.');
+            }
 
             $startsAt = $application->desired_start_date ?? now()->addDay();
             $durationMonths = $application->lease_duration_months ?: 12;
@@ -81,6 +88,9 @@ class LeaseCreationService
                 'lease_pdf_path' => $lease->pdf_path,
                 'lease_signed_at' => $lease->signed_at,
             ]);
+
+            // Le bien n'est plus à louer : l'annonce quitte les résultats.
+            $listing->update(['status' => ListingStatus::Archived]);
 
             return $lease->fresh();
         });

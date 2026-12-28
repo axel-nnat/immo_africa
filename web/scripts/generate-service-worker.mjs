@@ -4,12 +4,18 @@ const { count, size, warnings } = await generateSW({
   globDirectory: "public",
   globPatterns: ["offline.html", "offline-viewer.js", "manifest.webmanifest", "icons/*.svg"],
   swDest: "public/sw.js",
-  navigateFallback: "/offline.html",
-  navigateFallbackDenylist: [/^\/api\//, /^\/admin\//, /^\/_next\//],
   cleanupOutdatedCaches: true,
   clientsClaim: true,
   skipWaiting: true,
   runtimeCaching: [
+    // Toujours la vraie page tant que le réseau répond. `navigateFallback` ne
+    // convient pas : il sert la page hors-ligne à chaque visite, même connecté.
+    {
+      urlPattern: ({ request, url }) =>
+        request.mode === "navigate" && !/^\/(api|admin|_next)\//.test(url.pathname),
+      handler: "NetworkOnly",
+      options: { precacheFallback: { fallbackURL: "/offline.html" } },
+    },
     {
       urlPattern: ({ request }) => request.destination === "image",
       handler: "CacheFirst",

@@ -32,7 +32,7 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     protected $fillable = [
-        'name', 'email', 'phone', 'password', 'role', 'whatsapp_number',
+        'name', 'email', 'phone', 'password', 'role', 'whatsapp_number', 'city',
     ];
 
     protected $hidden = [
@@ -49,6 +49,7 @@ class User extends Authenticatable
         'last_dispute_at' => 'datetime',
         'profile_completed_at' => 'datetime',
         'cni_document_paths' => 'array',
+        'cni_submitted_at' => 'datetime',
         'cni_number' => 'encrypted', // chiffrement au repos (Tome III 6.1) — fait à l'Étape 0
         'cni_review_status' => CniReviewStatus::class,
         'password' => 'hashed',
@@ -58,6 +59,22 @@ class User extends Authenticatable
     // et testé : App\Services\Reliability\ReliabilityScoreService.
     // `reliability_score` ci-dessus n'est qu'un cache, rafraîchi par ce
     // service (méthode refreshAndPersist()).
+
+    /**
+     * Nom montré aux autres utilisateurs : prénom et initiale (« Mireille N. »).
+     */
+    public function publicName(): string
+    {
+        $parts = preg_split('/\s+/u', trim((string) $this->name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if ($parts === []) {
+            return 'Utilisateur ImmoAfrica';
+        }
+
+        return count($parts) === 1
+            ? $parts[0]
+            : $parts[0].' '.mb_strtoupper(mb_substr($parts[count($parts) - 1], 0, 1)).'.';
+    }
 
     protected function phoneVerified(): Attribute
     {

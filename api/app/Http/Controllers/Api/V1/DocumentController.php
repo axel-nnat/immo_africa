@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Reliability\ReliabilityScoreService;
 use App\Services\Security\AntivirusScannerContract;
 use App\Services\Verification\OcrServiceContract;
+use App\Support\StoredFileName;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
 
@@ -39,8 +40,8 @@ class DocumentController extends Controller
         $frontFile = $request->file('cni_front');
         $backFile = $request->file('cni_back');
 
-        $frontPath = $frontFile->storeAs("cni/{$user->id}", $frontFile->getClientOriginalName(), 'local');
-        $backPath = $backFile->storeAs("cni/{$user->id}", $backFile->getClientOriginalName(), 'local');
+        $frontPath = $frontFile->storeAs("cni/{$user->id}", StoredFileName::for($frontFile), 'local');
+        $backPath = $backFile->storeAs("cni/{$user->id}", StoredFileName::for($backFile), 'local');
 
         foreach ([$frontPath, $backPath] as $path) {
             if (! $this->antivirusScanner->scan(Storage::disk('local')->path($path))) {
@@ -55,7 +56,12 @@ class DocumentController extends Controller
             Storage::disk('local')->path($backPath),
         );
 
-        $user->forceFill(['cni_document_paths' => [$frontPath, $backPath]]);
+        $previousPaths = $user->cni_document_paths ?? [];
+        $user->forceFill([
+            'cni_document_paths' => [$frontPath, $backPath],
+            'cni_submitted_at' => now(),
+            'cni_review_note' => null,
+        ]);
 
         if ($result->successful) {
             $user->forceFill([
@@ -70,6 +76,8 @@ class DocumentController extends Controller
         }
 
         $user->save();
+        // Un nouvel envoi remplace le précédent : pas de copie de CNI orpheline.
+        Storage::disk('local')->delete($previousPaths);
         $this->reliabilityScoreService->refreshAndPersist($user);
 
         $message = $result->successful

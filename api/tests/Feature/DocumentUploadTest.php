@@ -75,3 +75,49 @@ it('refuse un nouvel envoi une fois la CNI déjà vérifiée', function () {
 
     $response->assertStatus(409);
 });
+
+it('conserve le recto et le verso quand les deux fichiers portent le même nom', function () {
+    $user = User::factory()->create(['role' => 'owner']);
+    $token = $user->createToken('test')->plainTextToken;
+    $front = UploadedFile::fake()->image('image.jpg', 30, 20);
+    $back = UploadedFile::fake()->image('image.jpg', 60, 40);
+
+    $this->withToken($token)->post('/api/v1/users/me/documents', [
+        'cni_front' => $front,
+        'cni_back' => $back,
+    ])->assertOk();
+
+    [$frontPath, $backPath] = $user->fresh()->cni_document_paths;
+    expect($frontPath)->not->toBe($backPath)
+        ->and(getimagesizefromstring(Storage::disk('local')->get($frontPath))[0])->toBe(30)
+        ->and(getimagesizefromstring(Storage::disk('local')->get($backPath))[0])->toBe(60);
+});
+
+it('supprime les anciens fichiers quand la CNI est renvoyée', function () {
+    $user = User::factory()->create(['role' => 'owner']);
+    $token = $user->createToken('test')->plainTextToken;
+    $send = fn () => $this->withToken($token)->post('/api/v1/users/me/documents', [
+        'cni_front' => UploadedFile::fake()->image('fail.jpg'),
+        'cni_back' => UploadedFile::fake()->image('fail.jpg'),
+    ])->assertOk();
+
+    $send();
+    $send();
+
+    expect(Storage::disk('local')->allFiles("cni/{$user->id}"))
+        ->toEqualCanonicalizing($user->fresh()->cni_document_paths);
+});
+
+it("n'accorde jamais le badge identité automatiquement hors développement", function (string $environment) {
+    $user = User::factory()->create(['role' => 'owner']);
+    $token = $user->createToken('test')->plainTextToken;
+    $this->app['env'] = $environment;
+
+    $this->withToken($token)->post('/api/v1/users/me/documents', [
+        'cni_front' => UploadedFile::fake()->image('front.jpg'),
+        'cni_back' => UploadedFile::fake()->image('back.jpg'),
+    ])->assertOk();
+
+    expect($user->fresh()->cni_verified_at)->toBeNull()
+        ->and($user->fresh()->cni_review_status->value)->toBe('pending_manual_review');
+})->with(['production', 'staging']);

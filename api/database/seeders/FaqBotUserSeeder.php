@@ -17,7 +17,7 @@ class FaqBotUserSeeder extends Seeder
         [
             'name' => 'Assistant ImmoAfrica',
             'phone_verified_at' => now(),
-            'role' => 'demandeur',
+            'role' => 'seeker',
         ]
     );
 

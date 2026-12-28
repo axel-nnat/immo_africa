@@ -23,7 +23,7 @@ class BookingPolicy
 
     public function respond(User $user, Booking $booking): bool
     {
-        return $user->role === 'owner'
+        return in_array($user->role, ['owner', 'agent'], true)
             && (int) $user->getKey() === (int) $booking->listing->owner_id;
     }
 
@@ -36,7 +36,7 @@ class BookingPolicy
 
     public function verifyQr(User $user, Booking $booking): bool
     {
-        return $user->role === 'owner'
+        return in_array($user->role, ['owner', 'agent'], true)
             && (int) $user->getKey() === (int) $booking->listing->owner_id;
     }
 }

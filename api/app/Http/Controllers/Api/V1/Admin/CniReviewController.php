@@ -34,6 +34,7 @@ class CniReviewController extends Controller
         $user->forceFill([
             'cni_verified_at' => $approve ? now() : null,
             'cni_review_status' => $approve ? CniReviewStatus::Verified : CniReviewStatus::Rejected,
+            'cni_review_note' => $approve ? null : $request->validated('note'),
         ])->save();
 
         $this->reliabilityScoreService->refreshAndPersist($user);

@@ -3,9 +3,13 @@
 namespace App\Http\Resources;
 
 use App\Enums\PaymentStatus;
+use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin Payment
+ */
 class PaymentResource extends JsonResource
 {
     public function toArray(Request $request): array
@@ -19,7 +23,8 @@ class PaymentResource extends JsonResource
             'currency' => $this->currency,
             'status' => $status?->value,
             // Le lien de paiement n'a de sens que tant que le paiement est en attente.
-            'payment_url' => $status === PaymentStatus::Pending ? $this->payment_url : null,
+            'payment_url' => $status === PaymentStatus::Pending ? ($this->payment_url ?: null) : null,
+            'simulated' => $this->isSimulated(),
             'payment_method' => $this->payment_method,
             'paid_at' => $this->paid_at,
             'attempts' => (int) $this->attempts,

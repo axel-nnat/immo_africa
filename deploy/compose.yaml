@@ -1,0 +1,165 @@
+# ImmoAfrica : tout le site sur un seul serveur (ARM ou x86).
+# Seul « caddy » est accessible depuis internet. Lancer avec ./installer.sh
+name: immoafrica
+
+x-journaux: &journaux
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
+x-api: &api
+  image: immoafrica-api
+  build:
+    context: ../api
+    dockerfile: ../deploy/api.Dockerfile
+  env_file: .env
+  environment: &api-env
+    APP_NAME: ImmoAfrica
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_URL: https://${SITE_DOMAIN}
+    APP_TIMEZONE: Africa/Douala
+    APP_LOCALE: fr
+    APP_FALLBACK_LOCALE: fr
+    CORS_ALLOWED_ORIGINS: https://${SITE_DOMAIN}
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    DB_CONNECTION: mysql
+    DB_HOST: mysql
+    DB_DATABASE: immoafrica
+    DB_USERNAME: immoafrica
+    REDIS_HOST: redis
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    SESSION_DRIVER: redis
+    SCOUT_DRIVER: meilisearch
+    SCOUT_QUEUE: "true"
+    SCOUT_PREFIX: immoafrica_
+    MEILISEARCH_HOST: http://meilisearch:7700
+    FILESYSTEM_DISK: local
+    MEDIA_STORAGE_DRIVER: local
+    # Le site n'utilise pas encore le temps réel : pas de serveur Reverb.
+    BROADCAST_CONNECTION: "null"
+  volumes:
+    - photos:/var/www/api/storage/app/public
+    - prives:/var/www/api/storage/app/private
+  restart: unless-stopped
+  logging: *journaux
+
+x-api-pret: &api-pret
+  preparation: { condition: service_completed_successfully }
+  redis: { condition: service_healthy }
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - photos:/srv/photos:ro
+      - certificats:/data
+    depends_on: [api, web]
+    logging: *journaux
+
+  web:
+    image: immoafrica-web
+    build:
+      context: ../web
+      dockerfile: ../deploy/web.Dockerfile
+      args:
+        # Figée dans les pages : changer de domaine demande ./immo mettre-a-jour
+        NEXT_PUBLIC_API_BASE_URL: https://${SITE_DOMAIN}
+    restart: unless-stopped
+    environment:
+      API_BASE_URL: http://caddy:8081
+    healthcheck:
+      test: [CMD, wget, -qO, /dev/null, "http://127.0.0.1:3000/manifest.webmanifest"]
+      interval: 15s
+      start_period: 30s
+    logging: *journaux
+
+  api:
+    <<: *api
+    healthcheck:
+      test: [CMD, php, -r, 'exit(@fsockopen("127.0.0.1", 9000) ? 0 : 1);']
+      interval: 15s
+      start_period: 30s
+    depends_on: *api-pret
+
+  # Photos, indexation de la recherche, notifications.
+  file-attente:
+    <<: *api
+    command: [php, artisan, queue:work, --tries=3, --timeout=80, --max-time=3600]
+    stop_grace_period: 90s
+    depends_on: *api-pret
+
+  planificateur:
+    <<: *api
+    command: [php, artisan, schedule:work]
+    depends_on: *api-pret
+
+  # S'exécute une fois à chaque démarrage, puis s'arrête.
+  preparation:
+    <<: *api
+    command: [sh, /usr/local/bin/preparation]
+    restart: "no"
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      meilisearch: { condition: service_healthy }
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: [--innodb-buffer-pool-size=1G, --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MYSQL_DATABASE: immoafrica
+      MYSQL_USER: immoafrica
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes: ["mysql:/var/lib/mysql"]
+    healthcheck:
+      # En TCP : le serveur provisoire du premier démarrage n'y répond pas.
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h127.0.0.1 -uimmoafrica -e "SELECT 1" immoafrica']
+      interval: 5s
+      retries: 60
+    logging: *journaux
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: [redis-server, --appendonly, "yes", --requirepass, "${REDIS_PASSWORD}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: [CMD-SHELL, "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      retries: 20
+    logging: *journaux
+
+  # Version figée : une nouvelle version peut refuser de lire les anciennes données.
+  meilisearch:
+    image: getmeili/meilisearch:v1.60.2
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILISEARCH_KEY}
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MAX_INDEXING_MEMORY: 1Gb
+    volumes: ["meilisearch:/meili_data"]
+    healthcheck:
+      test: [CMD, curl, -fsS, "http://127.0.0.1:7700/health"]
+      interval: 5s
+      retries: 30
+    logging: *journaux
+
+volumes:
+  photos:
+  prives:
+  certificats:
+  mysql:
+  redis:
+  meilisearch:

@@ -33,6 +33,7 @@ class InstallmentPlan extends Model
         'completed_at' => 'datetime',
     ];
 
+    /** @return HasMany<PaymentInstallment, $this> */
     public function installments(): HasMany
     {
         return $this->hasMany(PaymentInstallment::class, 'installment_plan_id')->orderBy('sequence');

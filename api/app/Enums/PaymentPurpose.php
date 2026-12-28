@@ -10,6 +10,7 @@ enum PaymentPurpose: string
     case DossierFee = 'dossier_fee';
     case LeaseDraftingFee = 'lease_drafting_fee';
     case Booking = 'booking';
+    case Boost = 'boost';
 
     /** Libellé clair, sans jargon, affiché à l'utilisateur et envoyé à CinetPay. */
     public function label(): string
@@ -21,6 +22,7 @@ enum PaymentPurpose: string
             self::DossierFee => 'Frais de dossier',
             self::LeaseDraftingFee => 'Redaction du bail',
             self::Booking => 'Reservation',
+            self::Boost => 'Mise en avant',
         };
     }
 }

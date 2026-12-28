@@ -1,11 +1,47 @@
 import Link from "next/link";
 import type { GroupedSearchResponse, UsageClass } from "@/lib/types";
+import { USAGE_OPTIONS } from "@/lib/listingOptions";
 import { ListingCard } from "./ListingCard";
-import { UsageBadge } from "@/components/primitives";
+import { NoResults } from "./NoResults";
 
-const CLASS_ORDER: UsageClass[] = ["residential", "business", "event"];
+export function GroupedResults({
+  response,
+  currentSearchParams,
+}: {
+  response: GroupedSearchResponse;
+  currentSearchParams: URLSearchParams;
+}) {
+  const groups = USAGE_OPTIONS.map((option) => ({ ...option, group: response.grouped_by_usage_class[option.value] })).filter(
+    ({ group }) => (group?.total ?? 0) > 0,
+  );
+  if (groups.length === 0) return <NoResults />;
 
-export function GroupedResults({ response, currentSearchParams }: { response: GroupedSearchResponse; currentSearchParams: URLSearchParams }) {
-  function seeAllHref(usageClass: UsageClass): string { const params = new URLSearchParams(currentSearchParams); params.set("usage_class", usageClass); params.delete("page"); return `/recherche?${params.toString()}`; }
-  return <div className="flex flex-col gap-6">{CLASS_ORDER.map((usageClass) => { const group = response.grouped_by_usage_class[usageClass]; if (!group || group.total === 0) return null; return <section key={usageClass} className="flex flex-col gap-3"><div className="flex items-center justify-between"><div className="flex items-center gap-2"><UsageBadge usageClass={usageClass} /><span className="font-mono text-sm text-ink-soft">{group.total}</span></div><Link href={seeAllHref(usageClass)} className="text-sm font-medium text-forest hover:underline">Voir tout</Link></div><div className="flex flex-col gap-2">{group.results.map((listing) => <ListingCard key={listing.id} listing={listing} compact />)}</div></section>; })}{CLASS_ORDER.every((usageClass) => (response.grouped_by_usage_class[usageClass]?.total ?? 0) === 0) && <div className="rounded-[14px] border border-hairline bg-surface p-6 text-center"><p className="text-sm text-ink-soft">Aucune annonce publiée ne correspond à cette recherche pour l&rsquo;instant.</p></div>}</div>;
+  function seeAllHref(usageClass: UsageClass): string {
+    const params = new URLSearchParams(currentSearchParams);
+    params.set("usage_class", usageClass);
+    params.delete("page");
+    return `/recherche?${params.toString()}`;
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      {groups.map(({ value, label, group }) => (
+        <section key={value} aria-label={label} className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="title-section">
+              {label} <span className="font-sans text-base font-normal text-ink-soft">({group.total})</span>
+            </h2>
+            {group.total > group.results.length && (
+              <Link href={seeAllHref(value)} className="link">
+                Tout voir
+              </Link>
+            )}
+          </div>
+          {group.results.map((listing) => (
+            <ListingCard key={listing.id} listing={listing} />
+          ))}
+        </section>
+      ))}
+    </div>
+  );
 }

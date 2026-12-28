@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Commandes courantes du serveur ImmoAfrica. Sans argument : affiche l'aide.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+[ -f .env ] || { echo "Lance d'abord ./installer.sh" >&2; exit 1; }
+dc() { sudo docker compose "$@"; }
+valeur() { sudo sed -n "s/^$1=//p" .env; }
+
+case "${1:-aide}" in
+  etat) dc ps -a --format 'table {{.Service}}\t{{.Status}}' ;;
+  journaux) dc logs --tail 100 -f "${@:2}" ;;
+  codes) dc logs --no-log-prefix --since 30m api file-attente | grep -F '[SMS MOCK]' | tail -10 || echo "Aucun code demandé depuis 30 minutes." ;;
+  admin)
+    [ -n "${2:-}" ] || { echo 'Usage : ./immo admin +237XXXXXXXXX "Prénom Nom"' >&2; exit 1; }
+    dc exec api php artisan immoafrica:make-admin "$2" --name="${3:-Administrateur}" ;;
+  demarrer) dc up -d ;;
+  arreter) dc stop ;;
+  mettre-a-jour)
+    ./immo sauvegarder
+    dc up -d --build --remove-orphans
+    sudo docker image prune -f >/dev/null
+    ./immo verifier ;;
+  sauvegarder)
+    nom="immoafrica-$(date +%Y%m%d-%H%M%S)"
+    sudo mkdir -p sauvegardes && sudo chmod 700 sauvegardes
+    tmp="$(sudo mktemp -d "sauvegardes/.$nom.XXXX")"
+    trap 'sudo rm -rf "$tmp"' EXIT
+    dc exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot --single-transaction --routines --no-tablespaces immoafrica' | sudo tee "$tmp/base.sql" >/dev/null
+    dc exec -T api tar -C storage/app -cf - public private | sudo tee "$tmp/fichiers.tar" >/dev/null
+    sudo cp .env "$tmp/env"
+    sudo tar -C "$tmp" -czf "sauvegardes/$nom.tar.gz" base.sql fichiers.tar env
+    sudo sh -c 'ls -1t sauvegardes/immoafrica-*.tar.gz | tail -n +8 | xargs -r rm --'
+    echo "Sauvegarde créée : $(pwd)/sauvegardes/$nom.tar.gz" ;;
+  restaurer)
+    archive="${2:-}"
+    sudo test -f "$archive" || { echo "Usage : ./immo restaurer sauvegardes/immoafrica-….tar.gz" >&2; exit 1; }
+    read -rp "Cela remplace toutes les données actuelles du site. Tape OUI pour continuer : " ok
+    [ "$ok" = OUI ] || { echo "Annulé."; exit 1; }
+    ./immo sauvegarder
+    tmp="$(sudo mktemp -d)"
+    trap 'sudo rm -rf "$tmp"' EXIT
+    sudo tar -C "$tmp" -xzf "$archive"
+    # La clé doit être celle de la sauvegarde, sinon les numéros de CNI sont illisibles.
+    cle="$(sudo sed -n 's/^APP_KEY=//p' "$tmp/env")"
+    sudo sed -i "s|^APP_KEY=.*|APP_KEY=$cle|" .env
+    dc stop web file-attente planificateur
+    dc exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -e "DROP DATABASE immoafrica; CREATE DATABASE immoafrica CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"'
+    sudo cat "$tmp/base.sql" | dc exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot immoafrica'
+    dc exec -T api sh -c 'find storage/app/public storage/app/private -mindepth 1 -delete'
+    sudo cat "$tmp/fichiers.tar" | dc exec -T api tar -C storage/app -xf -
+    dc up -d
+    dc exec -T api php artisan scout:flush 'App\Models\Listing'
+    dc exec -T api php artisan scout:import 'App\Models\Listing'
+    ./immo verifier ;;
+  verifier)
+    site="$(valeur SITE_DOMAIN)"
+    echo "== Vérification de https://$site"
+    options=(-sS --max-time 10 --resolve "$site:443:127.0.0.1")
+    [ "$site" = localhost ] && options+=(-k)
+    for _ in $(seq 1 24); do
+      if curl "${options[@]}" -f -o /dev/null "https://$site/api/v1/search" 2>/tmp/immo-erreur.$$ &&
+         curl "${options[@]}" -f -o /dev/null "https://$site/" 2>/tmp/immo-erreur.$$; then
+        rm -f /tmp/immo-erreur.$$
+        echo "OK : le site, l'API et la recherche répondent. Ouvre https://$site"
+        exit 0
+      fi
+      sleep 5
+    done
+    cat /tmp/immo-erreur.$$ >&2; rm -f /tmp/immo-erreur.$$
+    ./immo etat
+    echo "Le site ne répond pas encore. Si l'erreur parle de certificat (SSL), les ports 80 et 443 sont sûrement fermés chez l'hébergeur." >&2
+    exit 1 ;;
+  *) cat <<'AIDE'
+./immo etat            état de chaque service
+./immo verifier        teste le site, l'API et la recherche
+./immo codes           derniers codes de connexion (tant que les SMS sont simulés)
+./immo admin +237… "Nom"   donne les droits d'administrateur à ce numéro
+./immo journaux [service]  messages en direct (Ctrl+C pour quitter)
+./immo sauvegarder     sauvegarde la base, les photos et les clés
+./immo restaurer FICHIER   remet une sauvegarde
+./immo mettre-a-jour   reconstruit le site après un nouveau zip
+./immo arreter | demarrer
+AIDE
+  ;;
+esac

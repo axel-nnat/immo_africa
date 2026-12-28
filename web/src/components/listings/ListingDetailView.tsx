@@ -1,95 +1,96 @@
+import Link from "next/link";
 import type { ListingDetail, PublicInspection } from "@/lib/api/listings";
+import { FEES } from "@/lib/fees";
 import { formatFcfa, formatPricePeriodSuffix, formatSurface } from "@/lib/format";
-import { UsageBadge } from "@/components/primitives";
-
-const INSPECTION_CATEGORIES = [
-  { code: "emplacement_quartier", label: "Emplacement et quartier", weight: 20 },
-  { code: "securite_surveillance", label: "Sécurité et surveillance", weight: 18 },
-  { code: "etat_batiment", label: "État du bâtiment", weight: 20 },
-  { code: "equipements_services", label: "Équipements et services", weight: 22 },
-  { code: "environnement_cadre_vie", label: "Environnement et cadre de vie", weight: 10 },
-  { code: "accessibilite_transport", label: "Accessibilité et transport", weight: 10 },
-] as const;
-
-const PROPERTY_TYPE_LABELS: Record<string, string> = {
-  studio: "Studio",
-  apartment: "Appartement",
-  villa: "Villa",
-  room: "Chambre",
-  shared: "Colocation",
-  office: "Bureau",
-  shop: "Commerce",
-  warehouse: "Entrepôt",
-  land: "Terrain à vocation économique",
-  event_hall: "Salle",
-};
+import { capitalize, PROPERTY_TYPE_LABELS } from "@/lib/listingOptions";
+import { IndiceChip, UsageBadge } from "@/components/primitives";
+import { PinIcon } from "@/components/search/PinIcon";
+import { StayPicker } from "@/components/bookings/StayPicker";
+import { isBookable, todayInDouala, type BlockedRange } from "@/lib/booking";
+import { ApplyLink } from "./ApplyLink";
+import { ContactOwner } from "./ContactOwner";
+import { PhotoGallery } from "./PhotoGallery";
+import { ScoreBars } from "./ScoreBars";
 
 function OutlineCheck() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-5 w-5 shrink-0 text-forest">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-5 w-5 shrink-0 text-forest">
       <path strokeLinecap="round" strokeLinejoin="round" d="m5 12 4 4L19 6" />
     </svg>
   );
 }
 
-function InspectionSection({
-  detail,
-  inspection,
-}: {
-  detail: ListingDetail;
-  inspection: PublicInspection | null;
-}) {
-  if (inspection === null) {
-    return (
-      <section aria-labelledby="inspection-title" className="rounded-[14px] border border-hairline bg-surface p-5 sm:p-6">
-        <h2 id="inspection-title" className="font-serif text-xl font-medium text-ink">Confiance et inspection</h2>
-        <p className="mt-3 text-sm text-ink-soft">Inspection à venir</p>
-      </section>
-    );
-  }
-
-  const index = inspection.final_index ?? detail.indice_immoafrica;
+function InspectionSection({ detail, inspection }: { detail: ListingDetail; inspection: PublicInspection | null }) {
+  const index = inspection?.final_index ?? detail.indice_immoafrica;
 
   return (
-    <section aria-labelledby="inspection-title" className="rounded-[14px] border border-hairline bg-surface p-5 sm:p-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="inspection-title" className="font-serif text-xl font-medium text-ink">Indice ImmoAfrica</h2>
-          <p className="mt-1 text-sm text-ink-soft">Résultat de l’inspection du logement</p>
-        </div>
-        <p className="font-mono text-2xl font-semibold text-indigo">
-          {index === null ? "—" : Math.round(index)}
-          <span className="ml-1 text-sm font-normal text-ink-soft">/100</span>
-        </p>
+    <section aria-labelledby="inspection-title" className="card flex flex-col gap-4 p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 id="inspection-title" className="title-section">
+          Indice ImmoAfrica
+        </h2>
+        {inspection && index !== null && (
+          <p className="font-mono text-[34px] font-semibold leading-none text-indigo">
+            <span>{Math.round(index)}</span>
+            <span className="text-base">/100</span>
+          </p>
+        )}
       </div>
-      <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-        {INSPECTION_CATEGORIES.map(({ code, label, weight }) => {
-          const score = inspection.category_scores[code];
-          return (
-            <li key={code} className="flex items-center justify-between gap-3 rounded-[10px] bg-page px-3 py-2.5 text-sm">
-              <span className="text-ink">{label}</span>
-              <span className="shrink-0 font-mono text-xs text-ink-soft">
-                {score === undefined ? "Non évalué" : `${Math.round(score)} %`} · {weight} %
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {inspection.inspection_notes.length > 0 && (
-        <div className="mt-5 border-t border-hairline pt-4">
-          <h3 className="text-sm font-semibold text-ink">Points de vigilance</h3>
-          <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-ink-soft">
-            {inspection.inspection_notes.map((flag, index) => (
-              <li key={`${flag.category ?? "point"}-${index}`}>{flag.description}</li>
-            ))}
-          </ul>
+      {inspection === null ? (
+        <p className="text-ink-soft">Aucun inspecteur n’a encore visité ce bien.</p>
+      ) : (
+        <>
+          <ScoreBars scores={inspection.category_scores} />
+          {inspection.inspection_notes.length > 0 && (
+            <div>
+              <h3 className="font-semibold">Points de vigilance</h3>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-soft">
+                {inspection.inspection_notes.map((flag, position) => (
+                  <li key={`${flag.category ?? "point"}-${position}`}>{flag.description}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {inspection.inspected_at && (
+            <p className="text-sm text-ink-soft">
+              Inspection du {new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(new Date(inspection.inspected_at))}
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function CostSummary({ detail }: { detail: ListingDetail }) {
+  if (detail.price_period !== "month" || detail.price === null) return null;
+  const lines = [
+    ["Premier loyer", detail.price],
+    ["Charges du mois", detail.charges ?? 0],
+    ["Caution", detail.deposit_amount ?? 0],
+    ["Frais de dossier, votre part", FEES.application.seeker],
+    ["Rédaction du bail, votre part", FEES.lease.seeker],
+  ] as const;
+  const visible = lines.filter(([, amount]) => amount > 0);
+
+  return (
+    <section aria-labelledby="cost-title" className="card flex flex-col gap-3 p-6">
+      <h2 id="cost-title" className="font-serif text-xl font-semibold">
+        À prévoir pour entrer
+      </h2>
+      <dl className="flex flex-col gap-2.5 text-[15px]">
+        {visible.map(([label, amount]) => (
+          <div key={label} className="flex justify-between gap-3">
+            <dt className="text-ink-soft">{label}</dt>
+            <dd className="font-mono font-semibold">{formatFcfa(amount)}</dd>
+          </div>
+        ))}
+        <div className="flex justify-between gap-3 border-t border-hairline pt-3 text-base">
+          <dt className="font-semibold">Total</dt>
+          <dd className="font-mono font-semibold">{formatFcfa(visible.reduce((sum, [, amount]) => sum + amount, 0))}</dd>
         </div>
-      )}
-      {inspection.inspected_at && (
-        <p className="mt-4 text-xs text-ink-muted">
-          Inspection du {new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(new Date(inspection.inspected_at))}
-        </p>
-      )}
+      </dl>
+      <p className="hint">La caution reste bloquée pendant le bail. Elle vous revient après l’état des lieux de sortie.</p>
     </section>
   );
 }
@@ -97,123 +98,116 @@ function InspectionSection({
 export function ListingDetailView({
   detail,
   inspection,
+  blockedRanges = null,
 }: {
   detail: ListingDetail;
   inspection: PublicInspection | null;
+  blockedRanges?: BlockedRange[] | null;
 }) {
-  const location = [detail.neighborhood, detail.city].filter(Boolean).join(", ");
+  const bookable = isBookable(detail);
+  const title = detail.title ?? "Annonce sans titre";
+  const place = [detail.neighborhood, detail.city].filter(Boolean).join(", ");
+  const facts = [
+    formatSurface(detail.surface_m2),
+    detail.property_type && (PROPERTY_TYPE_LABELS[detail.property_type] ?? detail.property_type),
+  ].filter(Boolean);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:py-8">
-      <a href="/recherche" className="w-fit text-sm font-medium text-forest hover:underline">
+    <main className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 pb-18 pt-6 sm:px-6">
+      <Link href="/recherche" className="link inline-flex min-h-11 w-fit items-center">
         Retour aux résultats
-      </a>
+      </Link>
 
-      <section aria-label="Photos de l’annonce" className="grid gap-2 sm:grid-cols-2">
-        {detail.photo_urls.length > 0 ? (
-          detail.photo_urls.map((url, index) => (
-            <div key={`${url}-${index}`} className="aspect-[4/3] overflow-hidden rounded-[14px] bg-hairline">
-              {/* Medium R2 variants are already processed; preserve direct loading for offline caching. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={url}
-                alt={`${detail.title ?? "Annonce"} — photo ${index + 1}`}
-                width={1280}
-                height={960}
-                loading="lazy"
-                className="h-full w-full object-cover"
-              />
-            </div>
-          ))
-        ) : (
-          <div className="flex aspect-[4/3] items-center justify-center rounded-[14px] bg-hairline text-sm text-ink-muted">
-            Aucune photo disponible
-          </div>
-        )}
-      </section>
+      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,2.2fr)_minmax(300px,1fr)]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <PhotoGallery urls={detail.photo_urls} title={title} />
 
-      <section className="rounded-[14px] border border-hairline bg-surface p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="font-serif text-2xl font-semibold text-ink sm:text-3xl">
-              {detail.title ?? "Annonce sans titre"}
-            </h1>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+          <header className="flex flex-col gap-2.5">
+            <div className="flex flex-wrap gap-1.5">
               {detail.usage_class && <UsageBadge usageClass={detail.usage_class} />}
-              {detail.property_type && (
-                <span className="text-sm text-ink-soft">
-                  {PROPERTY_TYPE_LABELS[detail.property_type] ?? detail.property_type}
-                </span>
-              )}
+              <IndiceChip value={detail.indice_immoafrica} />
             </div>
-          </div>
-        </div>
-
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <div>
-            <p className="text-xs text-ink-muted">Prix</p>
-            <p className="mt-1 font-mono text-xl font-bold text-ink">
-              {formatFcfa(detail.price)}
-              <span className="ml-1 font-sans text-sm font-normal text-ink-soft">
-                {formatPricePeriodSuffix(detail.price_period)}
-              </span>
+            <h1 className="title-page">{title}</h1>
+            {detail.landmark && (
+              <p className="flex items-center gap-1.5 text-[17px] font-semibold">
+                <PinIcon />
+                <span>{detail.landmark}</span>
+              </p>
+            )}
+            <p className="text-ink-soft">
+              <span>{place || "Localisation non communiquée"}</span>
+              {facts.length > 0 && <span> · {facts.join(" · ")}</span>}
             </p>
-          </div>
-          {detail.charges !== null && (
-            <div>
-              <p className="text-xs text-ink-muted">Charges</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-ink">{formatFcfa(detail.charges)}</p>
-            </div>
-          )}
-          {detail.deposit_amount !== null && (
-            <div>
-              <p className="text-xs text-ink-muted">Dépôt de garantie</p>
-              <p className="mt-1 font-mono text-sm font-semibold text-ink">{formatFcfa(detail.deposit_amount)}</p>
-            </div>
-          )}
+            {/* Sur téléphone, le bloc de contact est plus bas : on y mène directement. */}
+            <a href="#contact" className="btn btn-primary mt-2 lg:hidden">
+              Prix et contact
+            </a>
+          </header>
+
+          <section aria-labelledby="description-title" className="card flex flex-col gap-4 p-6">
+            <h2 id="description-title" className="title-section">
+              Description
+            </h2>
+            <p className="whitespace-pre-line text-ink-soft">{detail.description ?? "Aucune description disponible."}</p>
+            <h3 className="font-serif text-xl font-semibold">Équipements</h3>
+            {detail.amenities.length > 0 ? (
+              <ul className="grid gap-3 sm:grid-cols-3">
+                {detail.amenities.map((amenity) => (
+                  <li key={amenity} className="flex items-center gap-2">
+                    <OutlineCheck />
+                    {capitalize(amenity)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-ink-soft">Aucun équipement renseigné.</p>
+            )}
+          </section>
+
+          <InspectionSection detail={detail} inspection={inspection} />
         </div>
-      </section>
 
-      <section aria-labelledby="location-title" className="rounded-[14px] border border-hairline bg-surface p-5 sm:p-6">
-        <h2 id="location-title" className="font-serif text-xl font-medium text-ink">Localisation indicative</h2>
-        {detail.landmark ? (
-          <p className="mt-3 font-medium text-ink">{detail.landmark}</p>
-        ) : (
-          <p className="mt-3 font-medium text-ink">{detail.display_location ?? "Localisation non communiquée"}</p>
-        )}
-        {detail.landmark && location && <p className="mt-1 text-sm text-ink-soft">{location}</p>}
-        {detail.lat !== null && detail.lng !== null && (
-          <p className="mt-2 text-xs text-ink-muted">Position indicative sur la carte</p>
-        )}
-      </section>
+        <aside className="flex flex-col gap-5">
+          <section id="contact" aria-label="Prix et contact" className="card flex flex-col gap-3 p-6">
+            <p className="font-mono text-[26px] font-semibold leading-tight">
+              <span>{formatFcfa(detail.price)}</span>
+              <span className="ml-1 font-sans text-[15px] font-normal text-ink-soft">{formatPricePeriodSuffix(detail.price_period)}</span>
+            </p>
+            {detail.charges !== null && detail.charges > 0 && (
+              <p className="text-[15px] text-ink-soft">Charges : {formatFcfa(detail.charges)} par mois</p>
+            )}
+            {detail.price_period === "month" && <ApplyLink listingId={detail.id} />}
+            {bookable && detail.price !== null && (
+              <StayPicker listingId={detail.id} price={detail.price} blocked={blockedRanges} today={todayInDouala()} />
+            )}
+            {detail.owner_id ? (
+              <ContactOwner listingId={detail.id} ownerId={detail.owner_id} secondary={detail.price_period === "month" || bookable} />
+            ) : null}
+            {bookable && (
+              <p className="hint">
+                Le propriétaire a 24 heures pour répondre. Sans réponse, la réservation est annulée et rien n’est débité.
+              </p>
+            )}
+          </section>
 
-      <section aria-labelledby="description-title" className="rounded-[14px] border border-hairline bg-surface p-5 sm:p-6">
-        <h2 id="description-title" className="font-serif text-xl font-medium text-ink">Description</h2>
-        <p className="mt-3 whitespace-pre-line text-sm leading-6 text-ink-soft">
-          {detail.description ?? "Aucune description disponible."}
-        </p>
-        {formatSurface(detail.surface_m2) && (
-          <p className="mt-4 text-sm text-ink"><span className="font-medium">Surface :</span> {formatSurface(detail.surface_m2)}</p>
-        )}
-      </section>
+          <CostSummary detail={detail} />
 
-      <section aria-labelledby="amenities-title" className="rounded-[14px] border border-hairline bg-surface p-5 sm:p-6">
-        <h2 id="amenities-title" className="font-serif text-xl font-medium text-ink">Équipements</h2>
-        {detail.amenities.length > 0 ? (
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {detail.amenities.map((amenity) => (
-              <li key={amenity} className="flex items-center gap-2 text-sm text-ink-soft">
-                <OutlineCheck />
-                {amenity}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3 text-sm text-ink-soft">Aucun équipement renseigné.</p>
-        )}
-      </section>
-
-      <InspectionSection detail={detail} inspection={inspection} />
+          {detail.owner && (
+            <section aria-labelledby="owner-title" className="card flex flex-col gap-3 p-6">
+              <h2 id="owner-title" className="font-serif text-xl font-semibold">
+                Le propriétaire
+              </h2>
+              <p>
+                <strong className="block">{detail.owner.display_name}</strong>
+                <span className="text-[15px] text-ink-soft">
+                  {detail.owner.identity_verified ? "Identité confirmée" : "Identité pas encore vérifiée"}
+                </span>
+              </p>
+              <p className="text-[15px] text-ink-soft">Son numéro s’affiche une fois votre demande acceptée.</p>
+            </section>
+          )}
+        </aside>
+      </div>
     </main>
   );
 }

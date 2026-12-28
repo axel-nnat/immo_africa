@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Payments;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\InstallmentPlanResource;
 use App\Http\Resources\PaymentResource;
 use App\Models\InstallmentPlan;
 use App\Models\PaymentInstallment;
@@ -20,7 +21,7 @@ class InstallmentPlanController extends Controller
             return response()->json(['message' => 'Vous n\'avez pas accès à cet échéancier.'], 403);
         }
 
-        return response()->json($this->present($plan->load('installments')));
+        return response()->json(new InstallmentPlanResource($plan->load('installments')));
     }
 
     public function pay(Request $request, PaymentInstallment $installment, InstallmentPlanService $plans, PaymentService $payments): JsonResponse
@@ -36,35 +37,5 @@ class InstallmentPlanController extends Controller
         }
 
         return response()->json((new PaymentResource($payment))->response()->getData(true), 201);
-    }
-
-    /** @return array<string, mixed> */
-    private function present(InstallmentPlan $plan): array
-    {
-        return [
-            'id' => $plan->id,
-            'purpose' => $plan->purpose->value,
-            'purpose_label' => $plan->purpose->label(),
-            'total_amount' => $plan->total_amount,
-            'installments_count' => $plan->installments_count,
-            'status' => $plan->status->value,
-            'completed_at' => $plan->completed_at,
-            // Transparence (Tome I 7.3) : les règles de retard sont visibles AVANT tout paiement.
-            'rules' => [
-                'late_penalty_percent' => (float) config('payments.installments.late_penalty_percent'),
-                'grace_days' => (int) config('payments.installments.grace_days'),
-                'penalty_applied_once' => true,
-            ],
-            'installments' => $plan->installments->map(fn (PaymentInstallment $i) => [
-                'id' => $i->id,
-                'sequence' => $i->sequence,
-                'amount' => $i->amount,
-                'penalty_amount' => $i->penalty_amount,
-                'total_due' => $i->totalDue(),
-                'due_on' => $i->due_on->format('Y-m-d'),
-                'status' => $i->status->value,
-                'paid_at' => $i->paid_at,
-            ])->values()->all(),
-        ];
     }
 }

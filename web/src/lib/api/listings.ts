@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/lib/api";
+import { addDays, CALENDAR_MONTHS, todayInDouala, type BlockedRange } from "@/lib/booking";
 
 export type ListingApiErrorKind = "not_found" | "unavailable";
 
@@ -37,6 +38,8 @@ export interface ListingDetail {
   photo_urls: string[];
   indice_immoafrica: number | null;
   published_at: string | null;
+  owner_id?: number | null;
+  owner?: { display_name: string; identity_verified: boolean } | null;
 }
 
 export type InspectionCategory =
@@ -72,7 +75,7 @@ function nullableNumber(value: unknown): number | null {
   return null;
 }
 
-function photoUrl(value: unknown): string | null {
+export function photoUrl(value: unknown): string | null {
   if (typeof value === "string") return value;
   if (!isRecord(value)) return null;
   for (const key of ["medium_url", "medium", "large_url", "large", "thumbnail_url", "thumbnail"]) {
@@ -127,6 +130,11 @@ export function mapApiListing(value: unknown): ListingDetail {
     photo_urls: mapApiPhotoUrls(value.photo_urls),
     indice_immoafrica: nullableNumber(value.indice_immoafrica),
     published_at: nullableString(value.published_at),
+    owner_id: nullableNumber(value.owner_id),
+    owner:
+      isRecord(value.owner) && typeof value.owner.display_name === "string"
+        ? { display_name: value.owner.display_name, identity_verified: value.owner.identity_verified === true }
+        : null,
   };
 }
 
@@ -219,6 +227,19 @@ export async function getInspection(id: number): Promise<PublicInspection | null
     return mapApiInspection(rawInspection);
   } catch (error) {
     if (error instanceof ListingApiError && error.kind === "not_found") return null;
+    throw error;
+  }
+}
+
+/** Séjours déjà pris pendant les mois ouverts à la réservation ; null si l'information manque. */
+export async function getBlockedRanges(id: number): Promise<BlockedRange[] | null> {
+  const today = todayInDouala();
+  const until = addDays(today, 31 * (CALENDAR_MONTHS + 1));
+  try {
+    const data = await fetchApiResource(`${listingIdPath(id)}/availability?start_at=${today}&end_at=${until}`);
+    return isRecord(data) && Array.isArray(data.blocked_ranges) ? (data.blocked_ranges as BlockedRange[]) : null;
+  } catch (error) {
+    if (error instanceof ListingApiError) return null;
     throw error;
   }
 }

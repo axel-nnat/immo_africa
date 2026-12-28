@@ -4,7 +4,9 @@ namespace App\Services\Leases;
 
 use App\Enums\DepositReturnStatus;
 use App\Enums\LeaseStatus;
+use App\Enums\RentPaymentStatus;
 use App\Enums\TerminationInitiator;
+use App\Exceptions\LeaseActionNotAllowedException;
 use App\Models\Lease;
 use App\Models\LeaseTermination;
 use App\Services\Escrow\EscrowService;
@@ -26,6 +28,10 @@ class LeaseTerminationService
 
     public function giveNotice(Lease $lease, TerminationInitiator $initiatedBy): LeaseTermination
     {
+        if ($lease->status !== LeaseStatus::Active) {
+            throw new LeaseActionNotAllowedException('Un préavis a déjà été donné pour ce bail.');
+        }
+
         $noticeGivenAt = now();
         $noticeDays = $initiatedBy === TerminationInitiator::Tenant
             ? $lease->tenant_notice_days
@@ -42,6 +48,12 @@ class LeaseTerminationService
             ]);
 
             $lease->update(['status' => LeaseStatus::NoticeGiven]);
+            // Plus de loyer dû après le départ. Un mois déjà entamé par un paiement est gardé.
+            $lease->rentPayments()
+                ->where('status', RentPaymentStatus::Due->value)
+                ->whereDate('due_date', '>=', $termination->effective_date->toDateString())
+                ->whereDoesntHave('paymentPlan')
+                ->delete();
 
             return $termination;
         });
@@ -56,6 +68,14 @@ class LeaseTerminationService
         int $deductionAmount = 0,
         ?string $deductionReason = null
     ): LeaseTermination {
+        if ($termination->deposit_return_status !== DepositReturnStatus::Pending) {
+            throw new LeaseActionNotAllowedException('L’état des lieux ne peut plus être modifié : '
+                .($termination->deposit_return_status === DepositReturnStatus::Disputed ? 'une médiation est en cours.' : 'la caution est déjà rendue.'));
+        }
+        if ($deductionAmount > $termination->lease->deposit_amount) {
+            throw new LeaseActionNotAllowedException('La retenue ne peut pas dépasser la caution.');
+        }
+
         $termination->update([
             'move_out_photos' => $photos,
             'move_out_inspected_at' => now(),
@@ -66,8 +86,21 @@ class LeaseTerminationService
         return $termination->fresh();
     }
 
-    public function finalizeReturn(LeaseTermination $termination): LeaseTermination
+    /**
+     * @param  bool  $arbitrated  vrai quand l'administration tranche après une médiation
+     */
+    public function finalizeReturn(LeaseTermination $termination, bool $arbitrated = false): LeaseTermination
     {
+        if ($termination->move_out_inspected_at === null) {
+            throw new LeaseActionNotAllowedException('L’état des lieux de sortie doit être fait avant de rendre la caution.');
+        }
+        if ($termination->deposit_return_status === DepositReturnStatus::Returned) {
+            throw new LeaseActionNotAllowedException('La caution est déjà rendue.');
+        }
+        if ($termination->deposit_return_status === DepositReturnStatus::Disputed && ! $arbitrated) {
+            throw new LeaseActionNotAllowedException('La retenue est contestée : la caution reste bloquée jusqu’à la fin de la médiation.');
+        }
+
         $lease = $termination->lease;
         $amountReturned = max(0, $lease->deposit_amount - $termination->deposit_deduction_amount);
 
@@ -87,6 +120,11 @@ class LeaseTerminationService
 
     public function markDisputed(LeaseTermination $termination): LeaseTermination
     {
+        if ($termination->move_out_inspected_at === null
+            || $termination->deposit_return_status !== DepositReturnStatus::Pending) {
+            throw new LeaseActionNotAllowedException('Il n’y a pas de retenue à contester.');
+        }
+
         $termination->update(['deposit_return_status' => DepositReturnStatus::Disputed]);
         $termination->lease->update(['status' => LeaseStatus::Disputed]);
 

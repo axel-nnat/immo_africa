@@ -60,6 +60,28 @@ return [
             'report' => false,
         ],
 
+        // Photos et vidéos d'annonces. En production : Cloudflare R2 (API S3).
+        // MEDIA_STORAGE_DRIVER=local les écrit dans storage/app/public pour
+        // développer sans compte R2 (nécessite `php artisan storage:link`).
+        // `throw` : un envoi raté doit échouer, pas perdre la photo en silence.
+        'r2' => env('MEDIA_STORAGE_DRIVER', 's3') === 'local' ? [
+            'driver' => 'local',
+            'root' => storage_path('app/public'),
+            'url' => env('APP_URL').'/storage',
+            'visibility' => 'public',
+            'throw' => true,
+        ] : [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION', 'auto'),
+            'bucket' => env('AWS_BUCKET'),
+            'url' => env('AWS_URL'),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => true,
+        ],
+
     ],
 
     /*

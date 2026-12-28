@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -18,8 +17,8 @@ return new class extends Migration
     {
         // L'email n'est qu'un bonus optionnel au score de fiabilité (Tome II 1.5),
         // jamais une étape obligatoire de l'inscription (1.3) : on le rend nullable.
-        // DB::statement plutôt que ->change() pour ne pas dépendre de doctrine/dbal.
-        DB::statement('ALTER TABLE users MODIFY email VARCHAR(191) NULL');
+        // ->change() plutôt que du SQL MySQL : la démo tourne sur PostgreSQL.
+        Schema::table('users', fn (Blueprint $table) => $table->string('email', 191)->nullable()->change());
 
         Schema::table('users', function (Blueprint $table) {
             // Rôle choisi à l'étape 4 du parcours d'inscription (1.3) — nullable tant
@@ -79,6 +78,6 @@ return new class extends Migration
             $table->dropSoftDeletes();
         });
 
-        DB::statement('ALTER TABLE users MODIFY email VARCHAR(191) NOT NULL');
+        Schema::table('users', fn (Blueprint $table) => $table->string('email', 191)->nullable(false)->change());
     }
 };

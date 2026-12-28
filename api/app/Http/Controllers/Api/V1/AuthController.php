@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Services\Otp\OtpService;
 use App\Services\Reliability\ReliabilityScoreService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * Tome II 1.3 — mapping des 6 étapes du parcours d'inscription sur les
@@ -70,6 +72,21 @@ class AuthController extends Controller
             'token' => $token,
             'is_new_account' => $isNewAccount,
         ]);
+    }
+
+    /**
+     * Révoque uniquement le jeton présenté : les autres appareils du compte
+     * restent connectés.
+     */
+    public function logout(Request $request): JsonResponse
+    {
+        $token = $request->user()->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
+
+        return ApiResponse::success(message: 'Déconnexion effectuée.');
     }
 
     public function register(RegisterRequest $request): JsonResponse

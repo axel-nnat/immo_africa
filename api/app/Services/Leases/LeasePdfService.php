@@ -2,6 +2,7 @@
 
 namespace App\Services\Leases;
 
+use App\Enums\PropertyType;
 use App\Models\Lease;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
@@ -9,12 +10,6 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Étape 5, Lot 5B — Tome II §3.5 (contenu du bail) + §7.2 (mentions
  * réutilisées pour décrire le bien, par cohérence).
- *
- * Correctif Lot 5C : les champs Listing utilisaient des noms anglais
- * devinés (city/neighborhood/landmark) au Lot 5B — les vrais noms,
- * confirmés par les tests passants du dépôt réel, sont `ville`,
- * `quartier`, `repere` (français, non traduits contrairement à
- * `usage_class`). Voir conventions-and-learnings.md.
  */
 class LeasePdfService
 {
@@ -48,10 +43,12 @@ class LeasePdfService
             'landlord_name' => $landlord->name,
             'landlord_phone' => $landlord->phone,
             'listing_title' => $listing->title ?? null,
-            'listing_city' => $listing->ville ?? null,
-            'listing_neighborhood' => $listing->quartier ?? null,
-            'listing_landmark' => $listing->repere ?? null,
-            'listing_property_type' => $listing->property_type ?? null,
+            'listing_city' => $listing->city ?? null,
+            'listing_neighborhood' => $listing->neighborhood ?? null,
+            'listing_landmark' => $listing->landmark ?? null,
+            'listing_property_type' => PropertyType::tryFrom((string) $listing->property_type)?->label(),
+            // Le contrat n'affirme une vérification que si elle a eu lieu.
+            'identities_verified' => $tenant->identity_verified && $landlord->identity_verified,
             'monthly_rent' => $lease->monthly_rent,
             'monthly_charges' => $lease->monthly_charges,
             'deposit_amount' => $lease->deposit_amount,

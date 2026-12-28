@@ -17,8 +17,8 @@ class QuittancePdfService
             'tenant_name' => $lease->tenant->name,
             'landlord_name' => $lease->landlord->name,
             'listing_title' => $lease->listing->title ?? null,
-            'listing_ville' => $lease->listing->ville ?? null,
-            'listing_quartier' => $lease->listing->quartier ?? null,
+            'listing_ville' => $lease->listing->city ?? null,
+            'listing_quartier' => $lease->listing->neighborhood ?? null,
         ]);
 
         $path = "quittances/lease-{$lease->id}-month-{$payment->month_number}.pdf";

@@ -4,8 +4,21 @@ use App\Models\Listing;
 use App\Models\User;
 use App\Services\Applications\ApplicationFees;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => Storage::fake('local'));
+
+/** @return array<string, UploadedFile> */
+function applicationFiles(string $idName = 'cni.pdf'): array
+{
+    return [
+        'id_document' => UploadedFile::fake()->create($idName, 200, 'application/pdf'),
+        'income_proof' => UploadedFile::fake()->create('paie.pdf', 200, 'application/pdf'),
+    ];
+}
 
 it('refuses a long-stay application when the listing is not priced monthly', function () {
     $seeker = User::factory()->create(['role' => 'seeker']);
@@ -16,11 +29,11 @@ it('refuses a long-stay application when the listing is not priced monthly', fun
         'price_period' => 'day', // court séjour — pas "month"
     ]);
 
-    $response = $this->actingAs($seeker)->postJson('/api/v1/applications', [
+    $response = $this->actingAs($seeker)->post('/api/v1/applications', [
         'listing_id' => $listing->id,
         'is_diaspora' => false,
-        'documents' => ['id_document' => 'x', 'income_proof' => 'y'],
-    ]);
+        'documents' => applicationFiles(),
+    ], ['Accept' => 'application/json']);
 
     $response->assertStatus(422)
         ->assertJsonPath('error.code', 'INVALID_LISTING_PRICE_PERIOD');
@@ -35,11 +48,11 @@ it('accepts a long-stay application on a monthly-priced listing', function () {
         'price_period' => 'month',
     ]);
 
-    $response = $this->actingAs($seeker)->postJson('/api/v1/applications', [
+    $response = $this->actingAs($seeker)->post('/api/v1/applications', [
         'listing_id' => $listing->id,
         'is_diaspora' => false,
-        'documents' => ['id_document' => 'x', 'income_proof' => 'y'],
-    ]);
+        'documents' => applicationFiles(),
+    ], ['Accept' => 'application/json']);
 
     $response->assertStatus(201)
         ->assertJsonPath('data.status', 'draft');

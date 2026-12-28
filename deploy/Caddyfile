@@ -1,0 +1,52 @@
+(laravel) {
+	rewrite * /index.php
+	reverse_proxy api:9000 {
+		transport fastcgi {
+			root /var/www/api/public
+			split .php
+			env REMOTE_ADDR {client_ip}
+		}
+	}
+}
+
+{
+	servers :8081 {
+		# Le site appelle l'API au nom du visiteur : on lui fait confiance pour l'IP.
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 60MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+		-X-Powered-By
+	}
+
+	@api path /api/v1/* /api/webhooks/*
+	handle @api {
+		import laravel
+	}
+
+	handle_path /storage/* {
+		root * /srv/photos
+		header Cache-Control "public, max-age=604800"
+		file_server
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}
+
+# Accès interne du site vers l'API. Ce port n'est pas ouvert sur internet.
+http://:8081 {
+	import laravel
+}

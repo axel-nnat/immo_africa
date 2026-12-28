@@ -30,11 +30,16 @@ class RentReminderNotification extends Notification implements CriticalNotificat
     {
         $lease = $this->rentPayment->lease;
 
+        $dueDate = $this->rentPayment->due_date;
         $message = sprintf(
-            'ImmoAfrica : votre loyer de %s FCFA (%s) est dû le %s, dans 3 jours.',
-            number_format($this->rentPayment->rent_amount, 0, ',', ' '),
+            match (true) {
+                $dueDate->equalTo(today()->addDays(3)) => 'ImmoAfrica : votre loyer de %s FCFA (%s) est dû le %s, dans 3 jours.',
+                $dueDate->lt(today()) => 'ImmoAfrica : votre loyer de %s FCFA (%s), dû le %s, est en retard.',
+                default => 'ImmoAfrica : votre loyer de %s FCFA (%s) est dû le %s.',
+            },
+            number_format($this->rentPayment->rent_amount + (int) $this->rentPayment->charges_amount, 0, ',', ' '),
             $lease->listing->title ?? 'votre logement',
-            $this->rentPayment->due_date->translatedFormat('d F Y')
+            $dueDate->translatedFormat('d F Y')
         );
 
         return app(SmsSegmentCounter::class)->truncateToSingleSegment($message);

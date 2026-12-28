@@ -24,6 +24,13 @@ final class BookingQrTokenService
 
     public function resolve(string $token): ?Booking
     {
+        // Sans appareil photo, le propriétaire tape la référence que le client lui montre.
+        if (preg_match('/^IA-[A-Z0-9]{12}$/i', $token) === 1) {
+            $booking = Booking::query()->where('reference', strtoupper($token))->first();
+
+            return $booking?->status === BookingStatus::Accepted ? $booking : null;
+        }
+
         $parts = explode('.', $token);
         if (count($parts) !== 3 || $parts[0] !== 'v1' || $parts[1] === '') {
             return null;

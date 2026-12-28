@@ -6,6 +6,7 @@ use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
 use App\Events\PaymentFailed;
 use App\Events\PaymentSucceeded;
+use App\Exceptions\PaymentsNotOpenException;
 use App\Jobs\Payments\ProcessCinetPayNotification;
 use App\Models\Payment;
 use App\Models\PaymentWebhookLog;
@@ -38,6 +39,9 @@ final class PaymentService
     {
         if ($amount <= 0) {
             throw new InvalidArgumentException('Le montant d\'un paiement doit être strictement positif.');
+        }
+        if (! PaymentAvailability::open()) {
+            throw new PaymentsNotOpenException;
         }
 
         $payment = new Payment;
@@ -232,7 +236,8 @@ final class PaymentService
     {
         $attempt = ((int) $payment->attempts) + 1;
         // Référence alphanumérique unique par tentative (CinetPay exige un identifiant unique).
-        $reference = sprintf('IA%dT%d%s', $payment->getKey(), $attempt, strtoupper(Str::random(4)));
+        $prefix = $this->gateway instanceof SimulatedPaymentGateway ? Payment::SIMULATED_PREFIX : 'IA';
+        $reference = sprintf('%s%dT%d%s', $prefix, $payment->getKey(), $attempt, strtoupper(Str::random(4)));
 
         $payment->forceFill([
             'attempts' => $attempt,

@@ -1,21 +1,64 @@
+import type { ReactNode } from "react";
 import type { UsageClass } from "@/lib/types";
 
-const USAGE_CLASS_STYLES: Record<UsageClass, { bg: string; text: string; label: string }> = {
-  residential: { bg: "bg-forest-tint", text: "text-forest", label: "Ménage" },
-  business: { bg: "bg-indigo-tint", text: "text-indigo", label: "Business" },
-  event: { bg: "bg-ocre-tint", text: "text-ocre", label: "Évènement" },
+const USAGE_CLASS_STYLES: Record<UsageClass, { tone: string; label: string }> = {
+  residential: { tone: "bg-forest-tint text-forest-ink", label: "Ménage" },
+  business: { tone: "bg-indigo-tint text-indigo", label: "Business" },
+  event: { tone: "bg-ocre-tint text-ocre-ink", label: "Évènement" },
 };
+
+export function Badge({ tone, children }: { tone: string; children: ReactNode }) {
+  return (
+    <span className={`inline-flex items-center rounded-full px-[11px] py-1 text-[13px] font-semibold leading-[1.4] ${tone}`}>
+      {children}
+    </span>
+  );
+}
 
 export function UsageBadge({ usageClass }: { usageClass: UsageClass }) {
   const style = USAGE_CLASS_STYLES[usageClass];
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${style.bg} ${style.text}`}>{style.label}</span>;
+  return <Badge tone={style.tone}>{style.label}</Badge>;
 }
 
-export function IndiceChip({ value }: { value: number | null }) {
-  if (value === null) return null;
-  return <span className="inline-flex items-center gap-1 rounded-full border border-hairline bg-surface px-2.5 py-1 text-xs text-ink-soft"><span className="font-mono font-medium text-indigo">{value.toFixed(0)}</span><span>/100</span></span>;
+export function IndiceChip({ value }: { value: number | string | null }) {
+  return (
+    <Badge tone="bg-sand text-sand-ink">
+      {value === null ? "Inspection à venir" : `Indice ${Math.round(Number(value))}/100`}
+    </Badge>
+  );
 }
 
 export function BoostedBadge() {
-  return <span className="inline-flex items-center rounded-full bg-ocre-tint px-2.5 py-1 text-xs font-medium text-ocre">En avant</span>;
+  return <Badge tone="bg-ocre-tint text-ocre-ink">En avant</Badge>;
+}
+
+const NOTICE_TONES = {
+  success: "bg-forest-tint text-forest-ink",
+  warning: "bg-ocre-tint text-ocre-ink",
+  error: "bg-terracotta-tint text-terracotta-ink",
+  neutral: "bg-sand text-sand-ink",
+} as const;
+
+export function Notice({ tone, children }: { tone: keyof typeof NOTICE_TONES; children: ReactNode }) {
+  return (
+    <p role={tone === "error" ? "alert" : "status"} className={`rounded-[10px] px-4 py-3.5 font-medium ${NOTICE_TONES[tone]}`}>
+      {children}
+    </p>
+  );
+}
+
+/** Bouton-pastille à deux états : usage, type de bien, équipements, filtres. */
+export function ChoiceChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`min-h-11 rounded-full border px-[18px] py-2 text-[15px] font-semibold ${
+        active ? "border-forest bg-forest text-white" : "border-control bg-surface text-[#3d4349] hover:border-forest"
+      }`}
+    >
+      {children}
+    </button>
+  );
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * par id croissant, pour que deux utilisateurs qui démarrent chacun une
  * conversation sur la même annonce retombent sur le même enregistrement
  * (idempotence), quel que soit l'ordre d'appel.
+ *
+ * @property-read Listing|null $listing
+ * @property Carbon|null $last_message_at
  */
 class Conversation extends Model
 {
