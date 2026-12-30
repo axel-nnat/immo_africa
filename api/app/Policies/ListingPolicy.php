@@ -23,6 +23,9 @@ class ListingPolicy
         return match ($user->role) {
             'owner' => $this->ownerCanCreate($user),
             'agent' => $this->agentCanCreate($user),
+            // Phase de lancement : l'équipe publie elle-même les biens que
+            // les propriétaires lui confient, sans limite gratuite.
+            'admin' => (bool) config('immoafrica.launch_mode'),
             default => false,
         };
     }

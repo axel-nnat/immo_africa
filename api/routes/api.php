@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\ApplicationController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\BoostOrderController;
+use App\Http\Controllers\Api\V1\ContactRequestController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\DocumentController;
@@ -48,6 +49,9 @@ Route::prefix('v1')->group(function () {
 
         Route::post('/verify-otp', [AuthController::class, 'verifyOtp'])
             ->middleware('throttle:otp-verify');
+
+        Route::post('/admin-login', [AuthController::class, 'adminLogin'])
+            ->middleware('throttle:admin-login');
 
         Route::post('/register', [AuthController::class, 'register'])
             ->middleware('auth:sanctum');
@@ -107,6 +111,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/users/{user}/cni/{side}', [IdentityReviewController::class, 'file'])->whereIn('side', ['recto', 'verso']);
             Route::get('/inspections', [InspectionQueueController::class, 'index']);
             Route::get('/inspection-criteria', [InspectionQueueController::class, 'criteria']);
+            Route::get('/contact-requests', [ContactRequestController::class, 'index']);
+            Route::post('/contact-requests/{contactRequest}/handled', [ContactRequestController::class, 'markHandled']);
         });
         Route::prefix('admin/moderation')->group(function () {
             Route::get('/listings', [ListingModerationController::class, 'index']);
@@ -165,4 +171,8 @@ Route::prefix('v1')->group(function () {
     // visibilité d'un résultat de recherche ne dépend jamais de qui
     // regarde, seulement de listing.status = published.
     Route::get('/search', [SearchController::class, 'index']);
+
+    // « Être rappelé » : public, sans compte, fortement limité.
+    Route::post('/contact-requests', [ContactRequestController::class, 'store'])
+        ->middleware('throttle:contact-requests');
 });

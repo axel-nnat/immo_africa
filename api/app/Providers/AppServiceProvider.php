@@ -136,6 +136,27 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Connexion admin par mot de passe : peu d'essais, par numéro et par
+        // IP, pour rendre une attaque par essais successifs impraticable.
+        RateLimiter::for('admin-login', function (Request $request) {
+            $phoneKey = $request->input('phone', 'unknown');
+
+            return [
+                Limit::perMinute(5)->by('admin-login-phone:'.$phoneKey),
+                Limit::perHour(20)->by('admin-login-phone-hour:'.$phoneKey),
+                Limit::perMinute(10)->by('admin-login-ip:'.$request->ip()),
+            ];
+        });
+
+        // Formulaire public « Être rappelé » : assez large pour un vrai
+        // visiteur, trop étroit pour remplir la base de fausses demandes.
+        RateLimiter::for('contact-requests', function (Request $request) {
+            return [
+                Limit::perMinute(3)->by('contact-ip:'.$request->ip()),
+                Limit::perDay(20)->by('contact-ip-day:'.$request->ip()),
+            ];
+        });
+
         // Étape 1 — Tome II 1.2 : "Administrateur : accès strictement
         // interne" et "Agent immobilier : badge de certification
         // obligatoire avant d'agir comme tel".

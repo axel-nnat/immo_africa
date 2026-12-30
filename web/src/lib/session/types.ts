@@ -14,10 +14,11 @@ export interface SessionUser {
   agent_certification_status: string | null;
 }
 
-export const PUBLISHER_ROLES: readonly UserRole[] = ["owner", "agent"];
+// L'administrateur publie aussi : pendant le lancement, l'équipe met en ligne les biens qu'on lui confie.
+export const PUBLISHER_ROLES: readonly UserRole[] = ["owner", "agent", "admin"];
 
 export function homeForRole(role: UserRole | null): string {
-  if (role === "admin") return "/admin/moderation";
+  if (role === "admin") return "/admin/contacts";
   if (role === "owner" || role === "agent") return "/mes-annonces";
   return "/recherche";
 }

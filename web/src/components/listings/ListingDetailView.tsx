@@ -9,6 +9,8 @@ import { StayPicker } from "@/components/bookings/StayPicker";
 import { isBookable, todayInDouala, type BlockedRange } from "@/lib/booking";
 import { ApplyLink } from "./ApplyLink";
 import { ContactOwner } from "./ContactOwner";
+import { LaunchContact } from "./LaunchContact";
+import { LAUNCH_MODE } from "@/lib/launch";
 import { PhotoGallery } from "./PhotoGallery";
 import { ScoreBars } from "./ScoreBars";
 
@@ -68,8 +70,13 @@ function CostSummary({ detail }: { detail: ListingDetail }) {
     ["Premier loyer", detail.price],
     ["Charges du mois", detail.charges ?? 0],
     ["Caution", detail.deposit_amount ?? 0],
-    ["Frais de dossier, votre part", FEES.application.seeker],
-    ["Rédaction du bail, votre part", FEES.lease.seeker],
+    // Les frais ImmoAfrica ne sont pas encore encaissés pendant la phase de lancement.
+    ...(LAUNCH_MODE
+      ? []
+      : ([
+          ["Frais de dossier, votre part", FEES.application.seeker],
+          ["Rédaction du bail, votre part", FEES.lease.seeker],
+        ] as const)),
   ] as const;
   const visible = lines.filter(([, amount]) => amount > 0);
 
@@ -90,7 +97,11 @@ function CostSummary({ detail }: { detail: ListingDetail }) {
           <dd className="font-mono font-semibold">{formatFcfa(visible.reduce((sum, [, amount]) => sum + amount, 0))}</dd>
         </div>
       </dl>
-      <p className="hint">La caution reste bloquée pendant le bail. Elle vous revient après l’état des lieux de sortie.</p>
+      <p className="hint">
+        {LAUNCH_MODE
+          ? "Montants indiqués par le propriétaire, à confirmer avec nous avant la visite."
+          : "La caution reste bloquée pendant le bail. Elle vous revient après l’état des lieux de sortie."}
+      </p>
     </section>
   );
 }
@@ -176,23 +187,43 @@ export function ListingDetailView({
             {detail.charges !== null && detail.charges > 0 && (
               <p className="text-[15px] text-ink-soft">Charges : {formatFcfa(detail.charges)} par mois</p>
             )}
-            {detail.price_period === "month" && <ApplyLink listingId={detail.id} />}
-            {bookable && detail.price !== null && (
-              <StayPicker listingId={detail.id} price={detail.price} blocked={blockedRanges} today={todayInDouala()} />
-            )}
-            {detail.owner_id ? (
-              <ContactOwner listingId={detail.id} ownerId={detail.owner_id} secondary={detail.price_period === "month" || bookable} />
-            ) : null}
-            {bookable && (
-              <p className="hint">
-                Le propriétaire a 24 heures pour répondre. Sans réponse, la réservation est annulée et rien n’est débité.
-              </p>
+            {LAUNCH_MODE ? (
+              <LaunchContact
+                listingId={detail.id}
+                whatsappMessage={`Bonjour, je suis intéressé(e) par l’annonce « ${title} »${place ? ` (${place})` : ""} sur ImmoAfrica (n° ${detail.id}). Est-elle toujours disponible ?`}
+                callbackTitle="Être rappelé pour ce bien"
+                defaultMessage="Je souhaite visiter ce bien."
+              />
+            ) : (
+              <>
+                {detail.price_period === "month" && <ApplyLink listingId={detail.id} />}
+                {bookable && detail.price !== null && (
+                  <StayPicker listingId={detail.id} price={detail.price} blocked={blockedRanges} today={todayInDouala()} />
+                )}
+                {detail.owner_id ? (
+                  <ContactOwner listingId={detail.id} ownerId={detail.owner_id} secondary={detail.price_period === "month" || bookable} />
+                ) : null}
+                {bookable && (
+                  <p className="hint">
+                    Le propriétaire a 24 heures pour répondre. Sans réponse, la réservation est annulée et rien n’est débité.
+                  </p>
+                )}
+              </>
             )}
           </section>
 
           <CostSummary detail={detail} />
 
-          {detail.owner && (
+          {LAUNCH_MODE ? (
+            <section aria-labelledby="owner-title" className="card flex flex-col gap-3 p-6">
+              <h2 id="owner-title" className="font-serif text-xl font-semibold">
+                Annonce suivie par ImmoAfrica
+              </h2>
+              <p className="text-[15px] text-ink-soft">
+                Notre équipe a reçu ce bien de son propriétaire et organise les visites. Écrivez-nous ou laissez votre numéro : nous vous répondons rapidement.
+              </p>
+            </section>
+          ) : detail.owner && (
             <section aria-labelledby="owner-title" className="card flex flex-col gap-3 p-6">
               <h2 id="owner-title" className="font-serif text-xl font-semibold">
                 Le propriétaire

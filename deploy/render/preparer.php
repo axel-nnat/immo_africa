@@ -4,6 +4,8 @@
 // avec 0,1 processeur, chaque lancement séparé d'artisan coûte plusieurs secondes.
 
 use App\Models\Listing;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Console\Output\ConsoleOutput;
@@ -29,6 +31,16 @@ if (DB::table('inspection_criteria')->doesntExist()) {
 // Render gratuit n'a pas de terminal : l'administrateur est désigné par une variable.
 if ($telephone = getenv('ADMIN_PHONE')) {
     $lancer('immoafrica:make-admin', ['phone' => $telephone, '--name' => getenv('ADMIN_NAME') ?: 'Administrateur']);
+
+    // Mot de passe de la page /admin/connexion : relu à chaque démarrage,
+    // le changer dans Render suffit à le remplacer.
+    $motDePasse = getenv('ADMIN_PASSWORD');
+    $admin = User::where('phone', $telephone)->where('role', 'admin')->first();
+    if ($admin !== null && is_string($motDePasse) && $motDePasse !== '') {
+        if (! is_string($admin->password) || $admin->password === '' || ! Hash::check($motDePasse, $admin->password)) {
+            $admin->forceFill(['password' => $motDePasse])->save();
+        }
+    }
 }
 
 // Espace public des photos dans Supabase.

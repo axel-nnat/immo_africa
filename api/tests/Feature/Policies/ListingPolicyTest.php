@@ -37,7 +37,8 @@ it('autorise la publication à un agent certifié', function () {
     expect($agent->can('create', Listing::class))->toBeTrue();
 });
 
-it('refuse la publication à un administrateur (accès strictement interne)', function () {
+it('refuse la publication à un administrateur hors phase de lancement (accès strictement interne)', function () {
+    config(['immoafrica.launch_mode' => false]);
     $admin = User::factory()->create(['role' => 'admin']);
 
     expect($admin->can('create', Listing::class))->toBeFalse();

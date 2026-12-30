@@ -8,6 +8,8 @@ RUN npm ci --no-audit --no-fund
 COPY web/ ./
 # L'adresse publique n'est connue qu'au démarrage : demarrer.sh remplace ce repère.
 ENV NEXT_PUBLIC_API_BASE_URL=https://adresse-du-site.invalid
+# Numéro WhatsApp de l'équipe, remplacé lui aussi au démarrage (CONTACT_WHATSAPP ou ADMIN_PHONE).
+ENV NEXT_PUBLIC_CONTACT_WHATSAPP=whatsapp-a-configurer
 RUN npm run build && npm prune --omit=dev --no-audit --no-fund && rm -rf .next/cache
 
 FROM composer:2 AS composer

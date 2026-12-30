@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { LAUNCH_MODE } from "@/lib/launch";
 import type { UserRole } from "@/lib/session/types";
 import { useSession } from "./SessionProvider";
 
@@ -30,18 +31,29 @@ const PUBLISHER_NAV = {
 };
 
 const NAV: Record<UserRole | "visitor", { badge?: string; links: NavLink[]; cta: NavLink }> = {
-  visitor: { links: [SEARCH, PUBLISH], cta: { href: "/connexion", label: "Se connecter" } },
+  // Pendant le lancement, les visiteurs n'ont pas de compte : ils nous confient leur bien ou nous écrivent.
+  visitor: LAUNCH_MODE
+    ? { links: [SEARCH], cta: { href: "/proposer-un-bien", label: "Proposer mon bien" } }
+    : { links: [SEARCH, PUBLISH], cta: { href: "/connexion", label: "Se connecter" } },
   seeker: { badge: "Espace locataire", links: [SEARCH, APPLICATIONS, { href: "/mon-bail", label: "Mon bail" }, MESSAGES], cta: PROFILE },
   owner: PUBLISHER_NAV,
   agent: { ...PUBLISHER_NAV, badge: "Espace agent" },
   admin: {
     badge: "Administration",
-    links: [
-      { href: "/admin/moderation", label: "Annonces à vérifier" },
-      { href: "/admin/identites", label: "Identités" },
-      { href: "/admin/inspections", label: "Inspections" },
-      PROFILE,
-    ],
+    links: LAUNCH_MODE
+      ? [
+          { href: "/admin/contacts", label: "Demandes de contact" },
+          { href: "/mes-annonces", label: "Annonces publiées" },
+          { href: "/publier", label: "Publier" },
+          { href: "/admin/moderation", label: "À valider" },
+          PROFILE,
+        ]
+      : [
+          { href: "/admin/moderation", label: "Annonces à vérifier" },
+          { href: "/admin/identites", label: "Identités" },
+          { href: "/admin/inspections", label: "Inspections" },
+          PROFILE,
+        ],
     cta: { href: "/", label: "Voir le site" },
   },
 };

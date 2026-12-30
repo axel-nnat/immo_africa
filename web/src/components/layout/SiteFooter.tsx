@@ -1,6 +1,24 @@
 import Link from "next/link";
+import { LAUNCH_MODE } from "@/lib/launch";
 
-const COLUMNS = [
+const LAUNCH_COLUMNS = [
+  {
+    title: "Chercher",
+    links: [
+      ["/recherche", "Toutes les annonces"],
+      ["/a-propos", "Qui sommes-nous ?"],
+    ],
+  },
+  {
+    title: "Louer mon bien",
+    links: [
+      ["/proposer-un-bien", "Proposer mon bien"],
+      ["/a-propos#contact", "Nous contacter"],
+    ],
+  },
+] as const;
+
+const FULL_COLUMNS = [
   {
     title: "Chercher",
     links: [
@@ -20,6 +38,8 @@ const COLUMNS = [
     ],
   },
 ] as const;
+
+const COLUMNS = LAUNCH_MODE ? LAUNCH_COLUMNS : FULL_COLUMNS;
 
 export function SiteFooter() {
   return (

@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { API_BASE_URL } from "@/lib/api";
+import { LAUNCH_MODE } from "@/lib/launch";
 import type { SessionUser, UserRole } from "./types";
 
 export const SESSION_COOKIE = "immoafrica_session";
@@ -71,7 +72,10 @@ export async function requireUser(
   const token = await getSessionToken();
   const user = token ? await fetchUser(token) : null;
   if (!token || !user || (roles && user.role === null)) {
-    redirect(`/connexion?next=${encodeURIComponent(path)}`);
+    // Pages de l'équipe, et pendant le lancement toutes les pages de publication :
+    // seule la connexion par mot de passe de l'administrateur est proposée.
+    const staffOnly = roles !== undefined && (roles.every((role) => role === "admin") || (LAUNCH_MODE && roles.includes("admin")));
+    redirect(`${staffOnly ? "/admin/connexion" : "/connexion"}?next=${encodeURIComponent(path)}`);
   }
   if (roles && !roles.includes(user.role as UserRole)) redirect("/acces-refuse");
   return { user, token };

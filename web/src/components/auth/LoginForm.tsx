@@ -5,6 +5,7 @@ import { apiRequest, publicApiRequest } from "@/lib/api/client";
 import { normalizePhone } from "@/lib/phone";
 import { homeForRole, type SessionUser, type UserRole } from "@/lib/session/types";
 import { Notice } from "@/components/primitives";
+import { openSession } from "@/lib/session/openSession";
 
 type Step = "phone" | "code" | "identity";
 
@@ -13,17 +14,6 @@ const ROLES: { value: UserRole; title: string; text: string }[] = [
   { value: "owner", title: "Louer mon bien", text: "Publier et gérer vos annonces" },
   { value: "agent", title: "Représenter des propriétaires", text: "Compte agent, à faire certifier avant de publier" },
 ];
-
-async function openSession(token: string): Promise<SessionUser> {
-  const response = await fetch("/api/session", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token }),
-  });
-  const body = (await response.json().catch(() => null)) as { user?: SessionUser; message?: string } | null;
-  if (!response.ok || !body?.user) throw new Error(body?.message ?? "La connexion a échoué. Réessayez.");
-  return body.user;
-}
 
 export function LoginForm({ nextPath }: { nextPath: string | null }) {
   const [step, setStep] = useState<Step>("phone");

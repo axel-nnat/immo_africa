@@ -14,7 +14,7 @@ describe("safeNextPath", () => {
 
 describe("homeForRole", () => {
   it("sends each role to its own space", () => {
-    expect(homeForRole("admin")).toBe("/admin/moderation");
+    expect(homeForRole("admin")).toBe("/admin/contacts");
     expect(homeForRole("owner")).toBe("/mes-annonces");
     expect(homeForRole("seeker")).toBe("/recherche");
     expect(homeForRole(null)).toBe("/recherche");

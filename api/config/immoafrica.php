@@ -45,4 +45,14 @@ return [
         'driver' => env('ANTIVIRUS_DRIVER', 'mock'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Phase de lancement
+    |--------------------------------------------------------------------------
+    | L'équipe (rôle admin) publie elle-même les biens qu'on lui confie, et les
+    | visiteurs la contactent sans compte. À passer à false pour revenir à la
+    | règle « administrateur : accès strictement interne » (Tome II 1.2).
+    */
+    'launch_mode' => (bool) env('IMMOAFRICA_LAUNCH_MODE', true),
+
 ];

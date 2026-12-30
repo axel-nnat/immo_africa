@@ -28,6 +28,8 @@ const detail: ListingDetail = {
 };
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+// Ces tests couvrent le parcours complet ; le mode lancement a ses propres tests.
+vi.mock("@/lib/launch", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/launch")>()), LAUNCH_MODE: false }));
 
 afterEach(() => {
   cleanup();

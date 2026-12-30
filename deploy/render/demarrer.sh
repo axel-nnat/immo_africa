@@ -11,6 +11,9 @@ done
 [[ "$DB_URL" =~ ^postgres(ql)?://postgres\.([a-z0-9]+):.+@aws-[0-9]+-([a-z0-9-]+)\.pooler\.supabase\.com:5432/ ]] \
   || [ -n "${SUPABASE_REF:-}" ] || stop "DB_URL doit être l'adresse « Session pooler » de Supabase (port 5432)."
 ref="${SUPABASE_REF:-${BASH_REMATCH[2]:-}}"
+if [ -n "${ADMIN_PASSWORD:-}" ] && [ "${#ADMIN_PASSWORD}" -lt 12 ]; then
+  stop "ADMIN_PASSWORD doit contenir au moins 12 caractères."
+fi
 cle() { printf '%s' "$1:$APP_SECRET" | openssl dgst -sha256 -binary | base64; }
 
 export PORT="${PORT:-10000}"
@@ -40,6 +43,13 @@ echo "Démarrage de la recherche, du site et de l'API…"
 
 # Rien à remplacer si le conteneur redémarre : ce n'est pas une erreur.
 { grep -rlF https://adresse-du-site.invalid /srv/web/.next || true; } | xargs -r sed -i "s|https://adresse-du-site.invalid|$APP_URL|g"
+# Bouton « Écrire sur WhatsApp » : CONTACT_WHATSAPP, sinon le numéro de l'administrateur.
+contact_whatsapp="${CONTACT_WHATSAPP:-${ADMIN_PHONE:-}}"
+if [[ "$contact_whatsapp" =~ ^\+?[0-9]{9,15}$ ]]; then
+  { grep -rlF whatsapp-a-configurer /srv/web/.next || true; } | xargs -r sed -i "s|whatsapp-a-configurer|$contact_whatsapp|g"
+else
+  echo "Aucun numéro WhatsApp valide (CONTACT_WHATSAPP ou ADMIN_PHONE) : le bouton WhatsApp sera masqué." >&2
+fi
 (cd /srv/web && API_BASE_URL=http://127.0.0.1:8081 NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 \
   exec node --max-old-space-size=160 node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000) &
 

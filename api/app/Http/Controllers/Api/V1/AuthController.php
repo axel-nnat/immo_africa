@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\AdminLoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\RequestOtpRequest;
 use App\Http\Requests\Auth\VerifyOtpRequest;
@@ -13,6 +14,7 @@ use App\Services\Otp\OtpService;
 use App\Services\Reliability\ReliabilityScoreService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
@@ -71,6 +73,34 @@ class AuthController extends Controller
             'user' => new UserResource($user),
             'token' => $token,
             'is_new_account' => $isNewAccount,
+        ]);
+    }
+
+    /**
+     * Connexion de l'administrateur par numéro et mot de passe. Réservée au
+     * rôle admin : les autres comptes passent toujours par le code SMS.
+     * Le message d'échec est le même dans tous les cas, pour ne pas révéler
+     * quel numéro est administrateur.
+     */
+    public function adminLogin(AdminLoginRequest $request): JsonResponse
+    {
+        $user = User::where('phone', $request->validated('phone'))
+            ->where('role', 'admin')
+            ->first();
+
+        $password = (string) $request->validated('password');
+
+        if ($user === null || ! is_string($user->password) || $user->password === ''
+            || ! Hash::check($password, $user->password)) {
+            return ApiResponse::error('Numéro ou mot de passe incorrect.', status: 422);
+        }
+
+        $token = $user->createToken('immoafrica-admin')->plainTextToken;
+
+        return ApiResponse::success([
+            'user' => new UserResource($user),
+            'token' => $token,
+            'is_new_account' => false,
         ]);
     }
 

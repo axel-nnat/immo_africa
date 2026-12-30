@@ -1,0 +1,169 @@
+<?php
+
+use App\Enums\ListingStatus;
+use App\Models\ContactRequest;
+use App\Models\Listing;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+
+uses(RefreshDatabase::class);
+
+/*
+| Phase de lancement : connexion de l'administrateur par mot de passe,
+| demandes « Être rappelé » des visiteurs, publication par l'équipe.
+*/
+
+function launchAdmin(string $password = 'un-mot-de-passe-solide'): User
+{
+    return User::factory()->create([
+        'phone' => '+237690000099',
+        'role' => 'admin',
+        'password' => $password,
+        'phone_verified_at' => now(),
+    ]);
+}
+
+it("connecte l'administrateur avec le bon mot de passe", function () {
+    launchAdmin();
+
+    $this->postJson('/api/v1/auth/admin-login', [
+        'phone' => '+237690000099',
+        'password' => 'un-mot-de-passe-solide',
+    ])->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.user.role', 'admin')
+        ->assertJsonStructure(['data' => ['token']]);
+});
+
+it('refuse un mauvais mot de passe avec un message neutre', function () {
+    launchAdmin();
+
+    $this->postJson('/api/v1/auth/admin-login', [
+        'phone' => '+237690000099',
+        'password' => 'pas-le-bon',
+    ])->assertStatus(422)
+        ->assertJsonPath('message', 'Numéro ou mot de passe incorrect.');
+});
+
+it("refuse la connexion par mot de passe d'un compte qui n'est pas admin", function () {
+    User::factory()->create([
+        'phone' => '+237690000098',
+        'role' => 'owner',
+        'password' => 'un-mot-de-passe-solide',
+    ]);
+
+    $this->postJson('/api/v1/auth/admin-login', [
+        'phone' => '+237690000098',
+        'password' => 'un-mot-de-passe-solide',
+    ])->assertStatus(422)
+        ->assertJsonPath('message', 'Numéro ou mot de passe incorrect.');
+});
+
+it("refuse un administrateur qui n'a pas encore de mot de passe", function () {
+    User::factory()->create(['phone' => '+237690000097', 'role' => 'admin', 'password' => null]);
+
+    $this->postJson('/api/v1/auth/admin-login', [
+        'phone' => '+237690000097',
+        'password' => '',
+    ])->assertStatus(422);
+
+    $this->postJson('/api/v1/auth/admin-login', [
+        'phone' => '+237690000097',
+        'password' => 'nimporte-quoi',
+    ])->assertStatus(422)
+        ->assertJsonPath('message', 'Numéro ou mot de passe incorrect.');
+});
+
+it('bloque les essais répétés de mot de passe', function () {
+    launchAdmin();
+
+    foreach (range(1, 5) as $ignored) {
+        $this->postJson('/api/v1/auth/admin-login', ['phone' => '+237690000099', 'password' => 'faux'])
+            ->assertStatus(422);
+    }
+
+    $this->postJson('/api/v1/auth/admin-login', ['phone' => '+237690000099', 'password' => 'un-mot-de-passe-solide'])
+        ->assertStatus(429);
+});
+
+it('enregistre une demande « Être rappelé » sans compte, rattachée à une annonce publiée', function () {
+    $listing = Listing::factory()->create(['status' => ListingStatus::Published->value]);
+
+    $this->postJson('/api/v1/contact-requests', [
+        'name' => '  Awa  ',
+        'phone' => '+237690000011',
+        'message' => 'Je veux visiter samedi.',
+        'listing_id' => $listing->id,
+    ])->assertCreated()->assertJsonPath('success', true);
+
+    $saved = ContactRequest::sole();
+    expect($saved->name)->toBe('Awa')
+        ->and($saved->listing_id)->toBe($listing->id)
+        ->and($saved->handled_at)->toBeNull();
+});
+
+it("ne rattache pas une demande à une annonce qui n'est pas publiée", function () {
+    $draft = Listing::factory()->draft()->create();
+
+    $this->postJson('/api/v1/contact-requests', [
+        'name' => 'Awa',
+        'phone' => '+237690000011',
+        'listing_id' => $draft->id,
+    ])->assertCreated();
+
+    expect(ContactRequest::sole()->listing_id)->toBeNull();
+});
+
+it('refuse un numéro mal formé et le piège à robots rempli', function () {
+    $this->postJson('/api/v1/contact-requests', ['name' => 'Awa', 'phone' => '690000011'])
+        ->assertStatus(422);
+
+    $this->postJson('/api/v1/contact-requests', [
+        'name' => 'Robot',
+        'phone' => '+237690000011',
+        'website' => 'https://spam.example',
+    ])->assertStatus(422);
+
+    expect(ContactRequest::count())->toBe(0);
+});
+
+it("réserve la liste des demandes à l'administrateur et permet de les marquer traitées", function () {
+    $request = ContactRequest::create(['name' => 'Awa', 'phone' => '+237690000011']);
+
+    $this->getJson('/api/v1/admin/contact-requests')->assertUnauthorized();
+
+    Sanctum::actingAs(User::factory()->create(['role' => 'owner']));
+    $this->getJson('/api/v1/admin/contact-requests')->assertForbidden();
+
+    Sanctum::actingAs(launchAdmin());
+    $this->getJson('/api/v1/admin/contact-requests')
+        ->assertOk()
+        ->assertJsonPath('data.meta.total', 1)
+        ->assertJsonPath('data.items.0.phone', '+237690000011');
+
+    $this->postJson("/api/v1/admin/contact-requests/{$request->id}/handled")->assertOk();
+    expect($request->fresh()->handled_at)->not->toBeNull();
+
+    $this->getJson('/api/v1/admin/contact-requests')->assertJsonPath('data.meta.total', 0);
+    $this->getJson('/api/v1/admin/contact-requests?status=all')->assertJsonPath('data.meta.total', 1);
+});
+
+it("laisse l'administrateur publier des annonces sans limite gratuite", function () {
+    $admin = launchAdmin();
+    Listing::factory()->count(3)->create(['owner_id' => $admin->id, 'status' => ListingStatus::Published->value]);
+
+    Sanctum::actingAs($admin);
+
+    $this->postJson('/api/v1/listings', [
+        'usage_class' => 'residential',
+        'property_type' => 'studio',
+        'price_period' => 'month',
+        'title' => 'Studio meublé à Bonamoussadi',
+        'price' => 85000,
+        'city' => 'Douala',
+        'neighborhood' => 'Bonamoussadi',
+        'lat' => 4.0669,
+        'lng' => 9.7370,
+    ])->assertCreated()->assertJsonPath('data.status', ListingStatus::Draft->value);
+});

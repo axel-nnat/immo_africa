@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LAUNCH_MODE } from "@/lib/launch";
 import { HomeSearch } from "@/components/search/HomeSearch";
 import { ListingCard } from "@/components/search/ListingCard";
 import { ScoreBars } from "@/components/listings/ScoreBars";
@@ -18,12 +19,21 @@ const EXAMPLE_SCORES = {
   accessibilite_transport: 84,
 };
 
-const STEPS = [
+const FULL_STEPS = [
   ["Cherchez", "Par repère, quartier ou budget. Aucun compte n’est nécessaire pour regarder."],
   ["Posez vos questions", "Écrivez au propriétaire. Votre numéro reste masqué au début."],
   ["Déposez un dossier", "CNI et justificatifs de revenus, envoyés une seule fois."],
   ["Signez et emménagez", "La caution reste bloquée jusqu’à la fin du bail."],
 ];
+
+const LAUNCH_STEPS = [
+  ["Cherchez", "Par repère, quartier ou budget. Aucun compte n’est nécessaire."],
+  ["Écrivez-nous", "Sur WhatsApp, ou laissez votre numéro : nous vous rappelons."],
+  ["Visitez", "Nous organisons la visite avec le propriétaire."],
+  ["Emménagez", "Vous signez directement avec le propriétaire."],
+];
+
+const STEPS = LAUNCH_MODE ? LAUNCH_STEPS : FULL_STEPS;
 
 const FEE_ROWS = [
   ["Frais de dossier", ...feeCells(FEES.application, formatFcfa)],
@@ -128,6 +138,7 @@ export default async function Home() {
           </ol>
         </section>
 
+        {!LAUNCH_MODE && (
         <section className="flex flex-col gap-6">
           <h2 className="font-serif text-[28px] font-semibold leading-tight sm:text-[32px]">Tous les frais, écrits d’avance</h2>
           <div className="card overflow-x-auto px-6 py-3">
@@ -155,17 +166,19 @@ export default async function Home() {
             </table>
           </div>
         </section>
+        )}
 
         <section className="flex flex-wrap items-center justify-between gap-6 rounded-[18px] bg-forest p-7 text-white sm:p-10">
           <div className="flex max-w-[56ch] flex-col gap-2">
             <h2 className="font-serif text-[28px] font-semibold leading-tight">Vous avez un bien à louer ?</h2>
             <p className="text-[#d5e4de]">
-              Décrivez-le, indiquez son repère, ajoutez vos photos. Notre équipe relit l’annonce, puis elle apparaît dans
-              les résultats.
+              {LAUNCH_MODE
+                ? "Envoyez-nous ses photos, son prix et son repère. Nous publions l’annonce gratuitement et vous transmettons les personnes intéressées."
+                : "Décrivez-le, indiquez son repère, ajoutez vos photos. Notre équipe relit l’annonce, puis elle apparaît dans les résultats."}
             </p>
           </div>
-          <Link href="/publier" className="btn border-ocre bg-ocre text-ink hover:bg-[#d99a3b]">
-            Publier une annonce
+          <Link href={LAUNCH_MODE ? "/proposer-un-bien" : "/publier"} className="btn border-ocre bg-ocre text-ink hover:bg-[#d99a3b]">
+            {LAUNCH_MODE ? "Proposer mon bien" : "Publier une annonce"}
           </Link>
         </section>
       </div>
