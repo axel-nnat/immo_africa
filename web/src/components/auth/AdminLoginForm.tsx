@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { publicApiRequest } from "@/lib/api/client";
 import { normalizePhone } from "@/lib/phone";
 import { openSession } from "@/lib/session/openSession";
+import type { SessionUser } from "@/lib/session/types";
 import { Notice } from "@/components/primitives";
 
 /** Connexion de l'équipe par numéro et mot de passe, sans code SMS. */
@@ -12,6 +13,20 @@ export function AdminLoginForm({ nextPath }: { nextPath: string | null }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Déjà connecté en administrateur : pas besoin de redemander le mot de passe.
+  useEffect(() => {
+    let active = true;
+    fetch("/api/session", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((body: { user: SessionUser | null }) => {
+        if (active && body.user?.role === "admin") window.location.replace(nextPath ?? "/admin/contacts");
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [nextPath]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

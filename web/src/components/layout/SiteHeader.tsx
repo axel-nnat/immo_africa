@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useRef, useState, type MouseEvent } from "react";
 import { LAUNCH_MODE } from "@/lib/launch";
 import type { UserRole } from "@/lib/session/types";
 import { useSession } from "./SessionProvider";
@@ -68,9 +68,28 @@ function Logo() {
   );
 }
 
+// Accès discret à l'espace équipe : 5 touches rapides sur le logo.
+const STAFF_TAPS = 5;
+const STAFF_TAP_WINDOW_MS = 3000;
+
 export function SiteHeader() {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, ready } = useSession();
+  const taps = useRef<number[]>([]);
+
+  function onLogoClick(event: MouseEvent<HTMLAnchorElement>) {
+    const now = Date.now();
+    const recent = taps.current.filter((time) => now - time < STAFF_TAP_WINDOW_MS);
+    recent.push(now);
+    taps.current = recent;
+    // Après la première touche, on reste sur place pour pouvoir compter les suivantes.
+    if (recent.length > 1) event.preventDefault();
+    if (recent.length >= STAFF_TAPS) {
+      taps.current = [];
+      router.push(user?.role === "admin" ? "/admin/contacts" : "/admin/connexion");
+    }
+  }
   const [openOn, setOpenOn] = useState<string | null>(null);
   // Le menu se referme de lui-même dès que l'adresse change.
   const open = openOn === pathname;
@@ -96,7 +115,7 @@ export function SiteHeader() {
     <header className="border-b border-hairline bg-surface">
       <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-x-7 gap-y-1 px-4 py-3 sm:px-6">
         <span className="inline-flex items-center gap-5">
-          <Link href="/" className="inline-flex min-h-[46px] items-center gap-2.5 font-serif text-[21px] font-semibold">
+          <Link href="/" onClick={onLogoClick} className="inline-flex min-h-[46px] items-center gap-2.5 font-serif text-[21px] font-semibold">
             <Logo />
             ImmoAfrica
           </Link>
