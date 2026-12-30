@@ -104,3 +104,25 @@
     @apply font-semibold text-forest underline underline-offset-4 hover:text-forest-deep;
   }
 }
+
+/* Accueil : zoom très lent de la photo affichée et apparition du texte. */
+@keyframes hero-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.hero-zoom {
+  animation: hero-zoom 7.5s ease-out forwards;
+}
+.hero-rise {
+  animation: hero-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-zoom,
+  .hero-rise {
+    animation: none;
+  }
+}

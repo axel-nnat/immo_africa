@@ -2,6 +2,7 @@ import { ArrowRight, BadgeCheck, Camera, PhoneCall, Sparkles } from "lucide-reac
 import Link from "next/link";
 import { SiWhatsapp } from "react-icons/si";
 import { LAUNCH_MODE, whatsappLink } from "@/lib/launch";
+import { HeroSlideshow } from "@/components/home/HeroSlideshow";
 import { HomeSearch } from "@/components/search/HomeSearch";
 import { ListingCard } from "@/components/search/ListingCard";
 import { ScoreBars } from "@/components/listings/ScoreBars";
@@ -100,27 +101,22 @@ export default async function Home() {
 
   return (
     <main>
-      <section className="overflow-hidden bg-mist">
-        <div className="mx-auto flex max-w-[1160px] flex-col gap-5 px-4 pb-6 pt-7 sm:gap-7 sm:px-6 sm:pt-16">
-          <h1 className="max-w-[17ch] font-serif text-[clamp(32px,5.2vw,64px)] font-semibold leading-[1.05] tracking-[-0.015em]">
+      <section className="relative isolate overflow-hidden">
+        <HeroSlideshow />
+        <div className="relative mx-auto flex max-w-[1160px] flex-col gap-5 px-4 pb-20 pt-10 sm:gap-7 sm:px-6 sm:pb-28 sm:pt-24">
+          <h1 className="hero-rise max-w-[17ch] font-serif text-[clamp(34px,5.2vw,66px)] font-semibold leading-[1.05] tracking-[-0.015em] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.35)]">
             Donnez un repère, trouvez votre logement.
           </h1>
           {/* Sur téléphone, une phrase courte : la recherche reste visible dès l'ouverture. */}
-          <p className="text-[17px] text-[#3d4349] sm:hidden">Cherchez par carrefour, marché ou quartier.</p>
-          <p className="hidden max-w-[56ch] text-[19px] text-[#3d4349] sm:block">
+          <p className="hero-rise text-[17px] text-white/90 [animation-delay:120ms] sm:hidden">Cherchez par carrefour, marché ou quartier.</p>
+          <p className="hero-rise hidden max-w-[56ch] text-[19px] text-white/90 [animation-delay:120ms] sm:block">
             Un carrefour, un marché, une pharmacie : cherchez comme vous donnez votre adresse. Chaque annonce est
             vérifiée avant d’être publiée.
           </p>
-          <HomeSearch />
+          <div className="hero-rise [animation-delay:240ms]">
+            <HomeSearch />
+          </div>
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/illustrations/rue.svg"
-          alt="Rue de Douala dessinée : commerces, immeubles, palmiers et taxis jaunes"
-          width={1600}
-          height={520}
-          className="block h-auto min-h-[200px] w-full object-cover object-bottom"
-        />
       </section>
 
       <div className="mx-auto flex max-w-[1160px] flex-col gap-16 px-4 py-14 sm:gap-20 sm:px-6 sm:py-18">

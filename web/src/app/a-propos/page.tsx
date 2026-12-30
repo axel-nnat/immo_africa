@@ -31,6 +31,13 @@ export default function AboutPage() {
           Les informations que vous nous laissez (nom, numéro, message) servent uniquement à vous recontacter. Pour les faire
           supprimer, écrivez-nous.
         </p>
+        <p className="text-sm">
+          Photos de la page d’accueil :{" "}
+          <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer" className="link">
+            Unsplash
+          </a>
+          , libres de droits.
+        </p>
       </section>
 
       <section id="contact" className="card flex scroll-mt-6 flex-col gap-4 p-6">
