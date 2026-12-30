@@ -27,7 +27,7 @@ export default function ProposePropertyPage() {
         </p>
       </header>
 
-      <ol className="flex flex-col gap-4">
+      <ol id="etapes" className="flex scroll-mt-6 flex-col gap-4">
         {STEPS.map(([title, text], index) => (
           <li key={title} className="flex gap-4 border-l-2 border-forest pl-4">
             <span className="font-mono font-semibold text-forest">{index + 1}</span>

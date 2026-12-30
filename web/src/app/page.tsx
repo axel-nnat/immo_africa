@@ -144,7 +144,7 @@ export default async function Home() {
         </section>
 
         {LAUNCH_MODE ? (
-          <section className="flex flex-col gap-6">
+          <section id="engagements" className="flex scroll-mt-6 flex-col gap-6">
             <h2 className="font-serif text-[28px] font-semibold leading-tight sm:text-[32px]">Des annonces suivies par notre équipe</h2>
             <ul className="grid gap-4 sm:grid-cols-3">
               {TRUST_POINTS.map(({ Icon, title, text }) => (
