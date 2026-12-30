@@ -42,3 +42,6 @@ data.ms/
 
 # Local generated reports and temporary artifacts (not project sources)
 /local-non-utile/
+
+# Cloudflare Wrangler
+.wrangler/

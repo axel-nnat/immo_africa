@@ -55,4 +55,8 @@ return [
     */
     'launch_mode' => (bool) env('IMMOAFRICA_LAUNCH_MODE', true),
 
+    // Clé partagée avec le relais Cloudflare (deploy/cloudflare), qui transmet
+    // l'adresse IP réelle du visiteur. Vide : l'en-tête du relais est ignoré.
+    'relay_key' => env('PROXY_KEY', ''),
+
 ];

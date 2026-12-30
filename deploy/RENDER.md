@@ -74,3 +74,20 @@ Le numéro `ADMIN_PHONE` est administrateur et peut approuver les annonces. Util
 | `password authentication failed` | Le mot de passe dans `DB_URL` est faux |
 | `could not translate host name` ou `Network is unreachable` | Reprends l'adresse **Session pooler**, pas « Direct connection » |
 | `AccessDenied` ou `SignatureDoesNotMatch` à l'ajout d'une photo | Recrée la clé S3 dans Supabase |
+
+## Relais Cloudflare (accès depuis le Cameroun)
+
+Certains opérateurs camerounais bloquent les adresses de Render : `….onrender.com` ne s'ouvre pas, ni en Wi-Fi ni en données mobiles, et les aperçus WhatsApp restent vides. Le relais `deploy/cloudflare/worker.js` répond depuis Cloudflare, qui n'est pas bloqué, et transmet tout au site Render. C'est gratuit.
+
+1. Crée un compte gratuit sur https://dash.cloudflare.com, puis, dans **Workers et Pages**, choisis ton sous-domaine `….workers.dev`.
+2. Dans un terminal, dans le dossier `deploy/cloudflare` :
+   ```
+   npx wrangler login
+   npx wrangler deploy
+   ```
+   L'adresse du relais s'affiche, par exemple `https://immoafrica.ton-nom.workers.dev`.
+3. Dans Render, onglet **Environment** :
+   - `PUBLIC_SITE_URL` = l'adresse du relais ;
+   - `PROXY_KEY` = une longue suite de caractères au hasard (bouton **Generate**).
+4. Donne la même clé au relais : `npx wrangler secret put PROXY_KEY`, puis colle-la.
+5. **Save, rebuild, and deploy** dans Render. Partage désormais l'adresse du relais, pas celle en `onrender.com`.

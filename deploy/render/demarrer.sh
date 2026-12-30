@@ -17,10 +17,13 @@ fi
 cle() { printf '%s' "$1:$APP_SECRET" | openssl dgst -sha256 -binary | base64; }
 
 export PORT="${PORT:-10000}"
-export APP_URL="${RENDER_EXTERNAL_URL:-http://localhost:$PORT}"
+# Adresse publique : celle du relais Cloudflare quand il existe (PUBLIC_SITE_URL),
+# car des opérateurs bloquent les adresses de Render.
+export APP_URL="${PUBLIC_SITE_URL:-${RENDER_EXTERNAL_URL:-http://localhost:$PORT}}"
+APP_URL="${APP_URL%/}"
 # « staging » : relecture manuelle des CNI, mais réservations simulées autorisées.
 export APP_NAME=ImmoAfrica APP_ENV=staging APP_DEBUG=false APP_TIMEZONE=Africa/Douala
-export APP_LOCALE=fr APP_FALLBACK_LOCALE=fr CORS_ALLOWED_ORIGINS="$APP_URL"
+export APP_LOCALE=fr APP_FALLBACK_LOCALE=fr CORS_ALLOWED_ORIGINS="$APP_URL${RENDER_EXTERNAL_URL:+,$RENDER_EXTERNAL_URL}"
 APP_KEY="base64:$(cle app)"; BOOKING_QR_KEY="$(cle qr)"; MEILISEARCH_KEY="$(cle recherche)"
 export APP_KEY BOOKING_QR_KEY MEILISEARCH_KEY
 export LOG_CHANNEL=stderr LOG_LEVEL=info

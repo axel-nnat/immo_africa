@@ -6,6 +6,8 @@ use App\Models\Listing;
 use App\Models\User;
 use App\Services\Listings\ListingModerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
@@ -218,4 +220,26 @@ it("ne renvoie pas en modération une annonce de l'administrateur qu'il modifie"
     $this->putJson("/api/v1/listings/{$listing->id}", ['title' => 'Studio rénové à Bonamoussadi'])->assertOk();
 
     expect($listing->fresh()->status)->toBe(ListingStatus::Published);
+});
+
+it("retient l'adresse du visiteur transmise par le relais seulement avec la bonne clé", function () {
+    config(['immoafrica.relay_key' => 'cle-du-relais']);
+    Route::middleware('api')->get('/api/v1/_test-ip', fn (Request $request) => ['ip' => $request->ip()]);
+
+    $this->getJson('/api/v1/_test-ip', ['X-Immo-Client-IP' => '41.202.207.10', 'X-Immo-Proxy-Key' => 'cle-du-relais'])
+        ->assertJsonPath('ip', '41.202.207.10');
+
+    $this->getJson('/api/v1/_test-ip', ['X-Immo-Client-IP' => '41.202.207.10', 'X-Immo-Proxy-Key' => 'mauvaise-cle'])
+        ->assertJsonPath('ip', '127.0.0.1');
+
+    $this->getJson('/api/v1/_test-ip', ['X-Immo-Client-IP' => 'pas-une-adresse', 'X-Immo-Proxy-Key' => 'cle-du-relais'])
+        ->assertJsonPath('ip', '127.0.0.1');
+});
+
+it("ignore l'en-tête du relais tant qu'aucune clé n'est configurée", function () {
+    config(['immoafrica.relay_key' => '']);
+    Route::middleware('api')->get('/api/v1/_test-ip', fn (Request $request) => ['ip' => $request->ip()]);
+
+    $this->getJson('/api/v1/_test-ip', ['X-Immo-Client-IP' => '41.202.207.10', 'X-Immo-Proxy-Key' => ''])
+        ->assertJsonPath('ip', '127.0.0.1');
 });

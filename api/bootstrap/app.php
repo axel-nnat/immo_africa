@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\TrustLaunchRelay;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -32,7 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        // Avant tout le reste, pour que les limites par adresse IP voient le vrai visiteur.
+        $middleware->prepend(TrustLaunchRelay::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Toute erreur sur /api/* respecte le format JSON standard — jamais
