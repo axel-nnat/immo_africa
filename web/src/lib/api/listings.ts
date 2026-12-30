@@ -183,7 +183,7 @@ async function fetchApiResource(path: string): Promise<unknown> {
       signal: AbortSignal.timeout(8000),
     });
   } catch {
-    throw new ListingApiError("unavailable", "Le service des annonces est temporairement indisponible.");
+    throw new ListingApiError("unavailable", "Les annonces ne peuvent pas s’afficher pour le moment.");
   }
 
   if (response.status === 404) {
@@ -192,7 +192,7 @@ async function fetchApiResource(path: string): Promise<unknown> {
   if (!response.ok) {
     throw new ListingApiError(
       "unavailable",
-      "Le service des annonces est temporairement indisponible.",
+      "Les annonces ne peuvent pas s’afficher pour le moment.",
       response.status,
     );
   }

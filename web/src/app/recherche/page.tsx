@@ -44,7 +44,8 @@ export default async function RecherchePage({ searchParams }: { searchParams: Pr
     <main className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 pb-18 pt-6 sm:gap-6 sm:px-6 sm:pt-8">
       <h1 className="title-page">Annonces</h1>
       <SearchFilters />
-      <SaveSearch />
+      {/* Sans résultat, le bloc vide propose déjà d'être prévenu. */}
+      {listings.length > 0 && <SaveSearch />}
       {response ? (
         <>
           <CacheSearchResults listings={listings} />

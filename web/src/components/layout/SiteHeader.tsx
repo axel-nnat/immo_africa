@@ -60,9 +60,10 @@ const NAV: Record<UserRole | "visitor", { badge?: string; links: NavLink[]; cta:
   },
 };
 
-// Accès discret à l'espace équipe : 5 touches rapides sur le logo.
+// Accès discret à l'espace équipe : 5 touches sur le logo, sans pause de plus
+// d'une seconde et demie entre deux touches (au doigt, on tape moins vite).
 const STAFF_TAPS = 5;
-const STAFF_TAP_WINDOW_MS = 3000;
+const STAFF_TAP_GAP_MS = 1500;
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -72,9 +73,11 @@ export function SiteHeader() {
 
   function onLogoClick(event: MouseEvent<HTMLAnchorElement>) {
     const now = Date.now();
-    const recent = taps.current.filter((time) => now - time < STAFF_TAP_WINDOW_MS);
-    recent.push(now);
+    const last = taps.current.at(-1);
+    const recent = last !== undefined && now - last <= STAFF_TAP_GAP_MS ? [...taps.current, now] : [now];
     taps.current = recent;
+    // Pas de contour de focus après un clic ou une touche : il reste pour la navigation au clavier.
+    if (event.detail > 0) event.currentTarget.blur();
     // Après la première touche, on reste sur place pour pouvoir compter les suivantes.
     if (recent.length > 1) event.preventDefault();
     if (recent.length >= STAFF_TAPS) {

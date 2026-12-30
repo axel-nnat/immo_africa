@@ -23,7 +23,7 @@ export async function GET() {
     if (!user) response.cookies.delete(SESSION_COOKIE);
     return response;
   } catch {
-    return failure("Le service ImmoAfrica ne répond pas.", 503);
+    return failure("Le site ne répond pas pour le moment. Réessayez dans quelques instants.", 503);
   }
 }
 
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(request));
     return response;
   } catch {
-    return failure("Le service ImmoAfrica ne répond pas.", 503);
+    return failure("Le site ne répond pas pour le moment. Réessayez dans quelques instants.", 503);
   }
 }
 

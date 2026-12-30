@@ -33,7 +33,7 @@ async function relay(request: Request, { params }: { params: Promise<{ path: str
       signal: AbortSignal.timeout(60_000),
     });
   } catch {
-    return Response.json({ message: "Le service ImmoAfrica ne répond pas. Réessayez." }, { status: 503 });
+    return Response.json({ message: "Le site ne répond pas pour le moment. Réessayez dans quelques instants." }, { status: 503 });
   }
   // Nom du fichier pour les contrats et quittances à télécharger.
   const disposition = response.headers.get("content-disposition");

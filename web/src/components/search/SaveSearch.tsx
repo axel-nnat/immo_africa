@@ -1,11 +1,13 @@
 "use client";
 
+import { BellRing } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useSession } from "@/components/layout/SessionProvider";
 import { Notice } from "@/components/primitives";
 import { apiRequest } from "@/lib/api/client";
+import { LAUNCH_MODE, whatsappLink } from "@/lib/launch";
 import { criteriaFromParams, describeCriteria } from "@/lib/savedSearch";
 
 /** Enregistre la recherche affichée comme alerte ; l'API demande au moins un usage. */
@@ -17,6 +19,21 @@ export function SaveSearch() {
   const criteria = criteriaFromParams(params);
   const search = params.toString();
 
+  if (LAUNCH_MODE) {
+    if (!criteria.usage_class) return null;
+    // Pendant le lancement, pas de compte visiteur : la demande part sur WhatsApp.
+    const described = describeCriteria(criteria);
+    const whatsapp = whatsappLink(
+      `Bonjour ImmoAfrica, prévenez-moi quand une nouvelle annonce correspond à ma recherche${described ? ` : ${described}` : ""}.`,
+    );
+    if (!whatsapp) return null;
+    return (
+      <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-secondary self-start">
+        <BellRing aria-hidden="true" size={18} />
+        Me prévenir des nouvelles annonces
+      </a>
+    );
+  }
   if (!ready || !criteria.usage_class || (user && user.role !== "seeker")) return null;
   // Le résultat ne vaut que pour la recherche qui l'a produit.
   const current = result?.search === search ? result : null;

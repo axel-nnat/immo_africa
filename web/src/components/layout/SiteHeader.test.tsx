@@ -40,6 +40,16 @@ describe("accès caché à l'espace équipe", () => {
     expect(push).toHaveBeenCalledWith("/admin/contacts");
   });
 
+  it("accepte des touches lentes, à une seconde d'intervalle", () => {
+    vi.useFakeTimers();
+    render(<SiteHeader />);
+    for (let index = 0; index < 5; index += 1) {
+      tapLogo(1);
+      vi.advanceTimersByTime(1000);
+    }
+    expect(push).toHaveBeenCalledWith("/admin/connexion");
+  });
+
   it("ne compte pas des touches trop espacées", () => {
     vi.useFakeTimers();
     render(<SiteHeader />);

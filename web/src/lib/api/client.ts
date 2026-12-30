@@ -16,7 +16,7 @@ function errorMessage(payload: unknown, status: number): string {
   if (status === 413) return "Ce fichier est trop lourd.";
   // Textes par défaut de Laravel, en anglais.
   if (isRecord(payload) && payload.message === "Too Many Attempts.") return "Trop de tentatives. Attendez un peu, puis réessayez.";
-  if (isRecord(payload) && payload.message === "Server Error") return "Le service a rencontré un problème. Réessayez dans quelques instants.";
+  if (isRecord(payload) && payload.message === "Server Error") return "Une erreur est survenue. Réessayez dans quelques instants.";
   if (isRecord(payload)) {
     if (isRecord(payload.errors)) {
       const first = Object.values(payload.errors).flat()[0];
@@ -26,7 +26,7 @@ function errorMessage(payload: unknown, status: number): string {
     if (isRecord(payload.error) && typeof payload.error.message === "string") return payload.error.message;
     if (typeof payload.message === "string" && payload.message !== "") return payload.message;
   }
-  return `La requête a échoué (HTTP ${status}).`;
+  return "Une erreur est survenue. Réessayez dans quelques instants.";
 }
 
 async function send<T>(url: string, method: string, body?: object | FormData, headers?: Record<string, string>): Promise<T> {

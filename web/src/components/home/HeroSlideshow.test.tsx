@@ -10,6 +10,9 @@ function mockReducedMotion(reduce: boolean) {
   }));
 }
 
+// Le premier rendu peut être lent quand toute la suite tourne en parallèle.
+vi.setConfig({ testTimeout: 15000 });
+
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   cleanup();

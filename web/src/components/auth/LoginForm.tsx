@@ -123,9 +123,7 @@ export function LoginForm({ nextPath }: { nextPath: string | null }) {
         <form onSubmit={submitPhone} noValidate className="flex flex-col gap-[18px]">
           <div className="flex flex-col gap-2">
             <h1 className="title-page">Votre numéro de téléphone</h1>
-            <p className="text-ink-soft">
-              Il sert à vous connecter, sans mot de passe. Première visite ? Votre compte se crée tout seul.
-            </p>
+            <p className="text-ink-soft">Nous vous envoyons un code pour vous connecter.</p>
           </div>
           <label className="field">
             Numéro (+237)
@@ -137,7 +135,7 @@ export function LoginForm({ nextPath }: { nextPath: string | null }) {
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
             />
-            <span className="hint">Nous envoyons un code par SMS.</span>
+
           </label>
           {error && <Notice tone="error">{error}</Notice>}
           <button type="submit" className="btn btn-primary" disabled={busy}>

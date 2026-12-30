@@ -61,7 +61,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
     return (
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-3 px-4 py-16 text-center">
         <h1 className="font-serif text-2xl font-medium text-ink">Annonce temporairement indisponible</h1>
-        <p className="text-sm text-ink-soft">Le service ne répond pas pour le moment. Réessayez dans quelques instants.</p>
+        <p className="text-sm text-ink-soft">Elle ne peut pas s’afficher pour le moment. Réessayez dans quelques instants.</p>
       </main>
     );
   }
