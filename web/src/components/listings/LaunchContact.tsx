@@ -101,7 +101,7 @@ export function LaunchContact({
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
             />
-            <span className="hint">Appel ou WhatsApp, comme vous préférez.</span>
+            <span className="hint">Nous vous rappelons par téléphone ou sur WhatsApp.</span>
           </label>
           <label className="field">
             Message (facultatif)

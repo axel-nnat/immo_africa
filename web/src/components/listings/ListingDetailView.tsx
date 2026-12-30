@@ -81,7 +81,7 @@ function CostSummary({ detail }: { detail: ListingDetail }) {
   return (
     <section aria-labelledby="cost-title" className="card flex flex-col gap-3 p-6">
       <h2 id="cost-title" className="font-serif text-xl font-semibold">
-        À prévoir pour entrer
+        À prévoir pour emménager
       </h2>
       <dl className="flex flex-col gap-2.5 text-[15px]">
         {visible.map(([label, amount]) => (

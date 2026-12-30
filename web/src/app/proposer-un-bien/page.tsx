@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata({
 const STEPS = [
   ["Envoyez-nous votre bien", "Photos (bien éclairées), prix, quartier et un repère connu de tous."],
   ["Nous vérifions et publions", "Nous vous appelons pour confirmer les informations, puis l’annonce est en ligne."],
-  ["Nous vous transmettons les intéressés", "Vous choisissez avec qui organiser la visite."],
+  ["Nous vous mettons en relation", "Nous vous présentons les personnes intéressées et vous choisissez avec qui organiser la visite."],
 ];
 
 export default function ProposePropertyPage() {

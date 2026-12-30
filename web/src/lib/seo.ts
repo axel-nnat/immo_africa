@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const SITE_NAME = "ImmoAfrica";
 export const SITE_DESCRIPTION =
-  "Logements, locaux et salles vérifiés à Douala, Yaoundé et Kribi. Prix en FCFA, contact direct sur WhatsApp.";
+  "Logements, locaux et salles vérifiés à Douala, Yaoundé et Kribi. Contact direct sur WhatsApp.";
 
 export const DEFAULT_SHARE_IMAGE = {
   url: "/og-image.png",

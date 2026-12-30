@@ -30,7 +30,7 @@ const FULL_STEPS = [
 
 const LAUNCH_STEPS = [
   ["Cherchez", "Par repère, quartier ou budget. Aucun compte n’est nécessaire."],
-  ["Écrivez-nous", "Sur WhatsApp, ou laissez votre numéro : nous vous rappelons."],
+  ["Écrivez-nous", "Sur WhatsApp, ou laissez votre numéro et nous vous rappelons."],
   ["Visitez", "Nous organisons la visite avec le propriétaire."],
   ["Emménagez", "Vous signez directement avec le propriétaire."],
 ];
@@ -62,8 +62,8 @@ async function featuredListings(): Promise<ListingSearchResult[]> {
 
 const TRUST_POINTS = [
   { Icon: PhoneCall, title: "Vérifiées par téléphone", text: "Nous appelons chaque propriétaire pour confirmer le bien, son prix et sa disponibilité avant de publier." },
-  { Icon: Camera, title: "Photos du vrai bien", text: "Pas d’images prises sur Internet : les photos viennent du propriétaire et montrent le bien tel qu’il est." },
-  { Icon: BadgeCheck, title: "Prix clairs, en FCFA", text: "Le loyer, les charges et la caution sont affichés. Aucun frais n’est demandé sur le site." },
+  { Icon: Camera, title: "De vraies photos", text: "Les photos viennent du propriétaire et montrent le bien tel qu’il est." },
+  { Icon: BadgeCheck, title: "Des prix clairs", text: "Le loyer, les charges et la caution sont affichés. Rien n’est à payer sur le site." },
 ];
 
 /** Tant qu'aucune annonce n'est en ligne : on l'annonce franchement, avec une suite possible. */
@@ -76,7 +76,7 @@ function FirstListingsSoon() {
           <Sparkles aria-hidden="true" size={24} />
         </span>
         <div className="flex flex-col gap-1">
-          <h3 className="text-lg font-semibold">Les premières annonces arrivent</h3>
+          <h2 className="text-lg font-semibold">Les premières annonces arrivent</h2>
           <p className="text-ink-soft">Dites-nous ce que vous cherchez : nous vous prévenons dès qu’un bien correspond.</p>
         </div>
       </div>
@@ -106,10 +106,10 @@ export default async function Home() {
             Donnez un repère, trouvez votre logement.
           </h1>
           {/* Sur téléphone, une phrase courte : la recherche reste visible dès l'ouverture. */}
-          <p className="text-[17px] text-[#3d4349] sm:hidden">Cherchez par carrefour, marché ou quartier. Prix en FCFA.</p>
+          <p className="text-[17px] text-[#3d4349] sm:hidden">Cherchez par carrefour, marché ou quartier.</p>
           <p className="hidden max-w-[56ch] text-[19px] text-[#3d4349] sm:block">
-            Un carrefour, un marché, une pharmacie : cherchez comme vous donnez votre adresse. Les annonces sont relues
-            avant d’être publiées et les prix sont en FCFA.
+            Un carrefour, un marché, une pharmacie : cherchez comme vous donnez votre adresse. Chaque annonce est
+            vérifiée avant d’être publiée.
           </p>
           <HomeSearch />
         </div>
@@ -125,17 +125,17 @@ export default async function Home() {
 
       <div className="mx-auto flex max-w-[1160px] flex-col gap-16 px-4 py-14 sm:gap-20 sm:px-6 sm:py-18">
         <section className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <h2 className="font-serif text-[28px] font-semibold leading-tight sm:text-[32px]">
-              {LAUNCH_MODE ? "Dernières annonces" : "Pour habiter, travailler ou recevoir"}
-            </h2>
-            {featured.length > 0 && (
+          {featured.length > 0 && (
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <h2 className="font-serif text-[28px] font-semibold leading-tight sm:text-[32px]">
+                {LAUNCH_MODE ? "Dernières annonces" : "Pour habiter, travailler ou recevoir"}
+              </h2>
               <Link href="/recherche" className="link inline-flex items-center gap-1">
                 Voir toutes les annonces
                 <ArrowRight aria-hidden="true" size={16} />
               </Link>
-            )}
-          </div>
+            </div>
+          )}
           {featured.length > 0 ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {featured.map((listing) => (

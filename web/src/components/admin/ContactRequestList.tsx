@@ -63,7 +63,7 @@ export function ContactRequestList() {
 
       {error && <Notice tone="error">{error}</Notice>}
       {items === null && !error && <p className="text-ink-soft">Chargement…</p>}
-      {items?.length === 0 && <p className="text-ink-soft">{all ? "Aucune demande pour l’instant." : "Personne à rappeler. Bravo !"}</p>}
+      {items?.length === 0 && <p className="text-ink-soft">{all ? "Aucune demande pour l’instant." : "Personne à rappeler pour l’instant."}</p>}
 
       <ul className="flex flex-col gap-3">
         {items?.map((item) => (
