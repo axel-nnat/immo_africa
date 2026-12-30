@@ -85,7 +85,7 @@ Certains opérateurs camerounais bloquent les adresses de Render : `….onrender
    npx wrangler login
    npx wrangler deploy
    ```
-   L'adresse du relais s'affiche, par exemple `https://immoafrica.ton-nom.workers.dev`.
+   L'adresse du relais s'affiche, par exemple `https://www.ton-sous-domaine.workers.dev` (le site actuel : `https://www.immoafricacm.workers.dev`).
 3. Dans Render, onglet **Environment** :
    - `PUBLIC_SITE_URL` = l'adresse du relais ;
    - `PROXY_KEY` = une longue suite de caractères au hasard (bouton **Generate**).

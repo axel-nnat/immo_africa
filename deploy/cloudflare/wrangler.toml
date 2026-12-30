@@ -1,5 +1,5 @@
 # Relais Cloudflare : voir deploy/RENDER.md, section « Relais Cloudflare ».
-name = "immoafrica"
+name = "www"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
