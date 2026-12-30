@@ -1,5 +1,6 @@
 "use client";
 
+import { Star } from "lucide-react";
 import { useState } from "react";
 import { Notice } from "@/components/primitives";
 import { apiRequest } from "@/lib/api/client";
@@ -44,9 +45,7 @@ export function ReviewForm({ bookingId, done }: { bookingId: number; done: boole
             onClick={() => setRating(value)}
             className={`grid h-11 w-11 place-items-center ${value <= rating ? "text-ocre" : "text-hairline"}`}
           >
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-8 w-8" fill="currentColor" stroke="#8a6420" strokeWidth="1">
-              <path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z" />
-            </svg>
+            <Star aria-hidden="true" className="h-8 w-8" fill="currentColor" strokeWidth={1.2} />
           </button>
         ))}
       </div>

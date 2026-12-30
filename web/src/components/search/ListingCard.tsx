@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ListingSearchResult } from "@/lib/types";
 import { formatFcfa, formatPricePeriodSuffix, formatSurface } from "@/lib/format";
 import { BoostedBadge, IndiceChip, UsageBadge } from "@/components/primitives";
+import { LAUNCH_MODE } from "@/lib/launch";
 import { PinIcon } from "./PinIcon";
 
 export const NO_PHOTO_URL = "/illustrations/sans-photo.svg";
@@ -36,7 +37,7 @@ export function ListingCard({ listing, layout = "row" }: { listing: ListingSearc
         <div className="flex min-w-0 flex-1 flex-col gap-2 p-[18px]">
           <div className="flex flex-wrap gap-1.5">
             <UsageBadge usageClass={listing.usage_class} />
-            <IndiceChip value={listing.indice_immoafrica} />
+            {!LAUNCH_MODE && <IndiceChip value={listing.indice_immoafrica} />}
             {listing.is_boosted && <BoostedBadge />}
           </div>
           <h3 className="font-serif text-xl font-semibold leading-tight">{listing.title ?? "Annonce sans titre"}</h3>

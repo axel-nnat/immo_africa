@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { GroupedSearchResponse, UsageClass } from "@/lib/types";
 import { USAGE_OPTIONS } from "@/lib/listingOptions";
 import { ListingCard } from "./ListingCard";
-import { NoResults } from "./NoResults";
+import { hasSearchFilters, NoResults } from "./NoResults";
 
 export function GroupedResults({
   response,
@@ -14,7 +14,7 @@ export function GroupedResults({
   const groups = USAGE_OPTIONS.map((option) => ({ ...option, group: response.grouped_by_usage_class[option.value] })).filter(
     ({ group }) => (group?.total ?? 0) > 0,
   );
-  if (groups.length === 0) return <NoResults />;
+  if (groups.length === 0) return <NoResults hasFilters={hasSearchFilters(currentSearchParams)} />;
 
   function seeAllHref(usageClass: UsageClass): string {
     const params = new URLSearchParams(currentSearchParams);

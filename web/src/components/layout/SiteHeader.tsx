@@ -1,8 +1,10 @@
 "use client";
 
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState, type MouseEvent } from "react";
+import { Logo } from "@/components/brand/Logo";
 import { LAUNCH_MODE } from "@/lib/launch";
 import type { UserRole } from "@/lib/session/types";
 import { useSession } from "./SessionProvider";
@@ -58,16 +60,6 @@ const NAV: Record<UserRole | "visitor", { badge?: string; links: NavLink[]; cta:
   },
 };
 
-function Logo() {
-  return (
-    <svg aria-hidden="true" width="36" height="36" viewBox="0 0 64 64">
-      <rect width="64" height="64" rx="14" fill="#174b3b" />
-      <path d="M12 31 32 14l20 17v20H37V37H27v14H12z" fill="#f7f4ed" />
-      <circle cx="46" cy="20" r="6" fill="#d77852" />
-    </svg>
-  );
-}
-
 // Accès discret à l'espace équipe : 5 touches rapides sur le logo.
 const STAFF_TAPS = 5;
 const STAFF_TAP_WINDOW_MS = 3000;
@@ -93,7 +85,8 @@ export function SiteHeader() {
   const [openOn, setOpenOn] = useState<string | null>(null);
   // Le menu se referme de lui-même dès que l'adresse change.
   const open = openOn === pathname;
-  const nav = NAV[user ? (user.role ?? "seeker") : "visitor"];
+  // Le menu visiteur s'affiche tout de suite ; celui du compte le remplace dès que la session est connue.
+  const nav = NAV[ready && user ? (user.role ?? "seeker") : "visitor"];
 
   const link = ({ href, label }: NavLink) => {
     const active = pathname === href;
@@ -115,9 +108,8 @@ export function SiteHeader() {
     <header className="border-b border-hairline bg-surface">
       <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-x-7 gap-y-1 px-4 py-3 sm:px-6">
         <span className="inline-flex items-center gap-5">
-          <Link href="/" onClick={onLogoClick} className="inline-flex min-h-[46px] items-center gap-2.5 font-serif text-[21px] font-semibold">
+          <Link href="/" onClick={onLogoClick} className="inline-flex min-h-[46px] items-center">
             <Logo />
-            ImmoAfrica
           </Link>
           {nav.badge && (
             <span className="hidden rounded-full bg-sand px-3 py-1 text-[13px] font-semibold text-sand-ink sm:inline lg:hidden xl:inline">
@@ -127,19 +119,18 @@ export function SiteHeader() {
         </span>
         <button
           type="button"
-          className="btn btn-secondary lg:hidden"
+          className="grid h-11 w-11 place-items-center rounded-full border border-hairline text-ink hover:border-forest hover:text-forest lg:hidden"
+          aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
           aria-expanded={open}
           aria-controls="navigation-principale"
           onClick={() => setOpenOn(open ? null : pathname)}
         >
-          {open ? "Fermer" : "Menu"}
+          {open ? <X aria-hidden="true" size={22} /> : <Menu aria-hidden="true" size={22} />}
         </button>
         <nav
           id="navigation-principale"
           aria-label="Navigation principale"
-          className={`${open ? "flex" : "hidden"} w-full flex-col items-start gap-1 pb-3 lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-x-5 lg:pb-0 ${
-            ready ? "" : "lg:invisible"
-          }`}
+          className={`${open ? "flex" : "hidden"} w-full flex-col items-start gap-1 pb-3 lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-x-5 lg:pb-0`}
         >
           {nav.links.map(link)}
           <Link href={nav.cta.href} className="btn btn-primary">

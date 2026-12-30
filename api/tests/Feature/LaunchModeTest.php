@@ -4,6 +4,7 @@ use App\Enums\ListingStatus;
 use App\Models\ContactRequest;
 use App\Models\Listing;
 use App\Models\User;
+use App\Services\Listings\ListingModerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 
@@ -166,4 +167,55 @@ it("laisse l'administrateur publier des annonces sans limite gratuite", function
         'lat' => 4.0669,
         'lng' => 9.7370,
     ])->assertCreated()->assertJsonPath('data.status', ListingStatus::Draft->value);
+});
+
+it("met en ligne directement l'annonce soumise par l'administrateur", function () {
+    $admin = launchAdmin();
+    $listing = Listing::factory()->draft()->withoutPhotos()->create(['owner_id' => $admin->id]);
+
+    Sanctum::actingAs($admin);
+    $this->postJson("/api/v1/listings/{$listing->id}/submit")
+        ->assertOk()
+        ->assertJsonPath('message', 'Annonce publiée.')
+        ->assertJsonPath('data.status', ListingStatus::Published->value);
+
+    expect($listing->fresh()->published_at)->not->toBeNull();
+});
+
+it("attend la fin du traitement des photos avant de publier l'annonce de l'administrateur", function () {
+    $admin = launchAdmin();
+    $listing = Listing::factory()->draft()->create([
+        'owner_id' => $admin->id,
+        'photo_urls' => [['id' => 'p1', 'status' => 'pending']],
+    ]);
+
+    Sanctum::actingAs($admin);
+    $this->postJson("/api/v1/listings/{$listing->id}/submit")
+        ->assertOk()
+        ->assertJsonPath('data.status', ListingStatus::PendingModeration->value);
+
+    $listing->forceFill(['photo_urls' => [['id' => 'p1', 'status' => 'processed']]])->save();
+    app(ListingModerationService::class)->publishIfTeamListing($listing);
+
+    expect($listing->fresh()->status)->toBe(ListingStatus::Published);
+});
+
+it('garde la modération pour les annonces des propriétaires', function () {
+    $owner = User::factory()->create(['role' => 'owner', 'phone_verified_at' => now()]);
+    $listing = Listing::factory()->draft()->withoutPhotos()->create(['owner_id' => $owner->id]);
+
+    Sanctum::actingAs($owner);
+    $this->postJson("/api/v1/listings/{$listing->id}/submit")
+        ->assertOk()
+        ->assertJsonPath('data.status', ListingStatus::PendingModeration->value);
+});
+
+it("ne renvoie pas en modération une annonce de l'administrateur qu'il modifie", function () {
+    $admin = launchAdmin();
+    $listing = Listing::factory()->create(['owner_id' => $admin->id, 'status' => ListingStatus::Published->value, 'published_at' => now()]);
+
+    Sanctum::actingAs($admin);
+    $this->putJson("/api/v1/listings/{$listing->id}", ['title' => 'Studio rénové à Bonamoussadi'])->assertOk();
+
+    expect($listing->fresh()->status)->toBe(ListingStatus::Published);
 });

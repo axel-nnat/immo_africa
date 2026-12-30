@@ -1,0 +1,37 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { PhotoGallery } from "./PhotoGallery";
+import { MobileContactBar } from "./MobileContactBar";
+
+afterEach(cleanup);
+
+const URLS = ["https://img.test/1.jpg", "https://img.test/2.jpg", "https://img.test/3.jpg"];
+
+describe("galerie de photos", () => {
+  it("affiche le compteur et passe à la photo suivante, en boucle", () => {
+    render(<PhotoGallery urls={URLS} title="Studio" />);
+    expect(screen.getAllByText("1 / 3").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole("button", { name: "Photo suivante" })[0]);
+    expect(screen.getAllByText("2 / 3").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole("button", { name: "Photo précédente" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Photo précédente" })[0]);
+    expect(screen.getAllByText("3 / 3").length).toBeGreaterThan(0);
+  });
+
+  it("donne un texte alternatif à chaque photo", () => {
+    render(<PhotoGallery urls={URLS} title="Studio" />);
+    expect(screen.getAllByAltText("Studio, photo 2 sur 3").length).toBeGreaterThan(0);
+  });
+
+  it("montre une illustration quand il n'y a aucune photo", () => {
+    render(<PhotoGallery urls={[]} title="Studio" />);
+    expect(screen.getByText("Aucune photo disponible")).toBeTruthy();
+  });
+});
+
+describe("barre de contact mobile", () => {
+  it("n'affiche rien tant que le numéro WhatsApp n'est pas configuré", () => {
+    const { container } = render(<MobileContactBar price="85 000 FCFA/mois" whatsappMessage="Bonjour" />);
+    expect(container.innerHTML).toBe("");
+  });
+});

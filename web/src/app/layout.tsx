@@ -4,6 +4,8 @@ import { OfflineStatus } from "@/components/OfflineStatus";
 import { SessionProvider } from "@/components/layout/SessionProvider";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { PUBLIC_API_BASE_URL } from "@/lib/api";
+import { pageMetadata, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -24,10 +26,11 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ImmoAfrica — Bâtir l'avenir de l'habitat en Afrique",
-  description:
-    "Rechercher un logement, un local professionnel ou un espace évènementiel vérifié à Douala, Yaoundé et Kribi.",
+  // Adresse publique du site : sur Render, remplacée au démarrage comme NEXT_PUBLIC_API_BASE_URL.
+  metadataBase: new URL(PUBLIC_API_BASE_URL),
   manifest: "/manifest.webmanifest",
+  applicationName: SITE_NAME,
+  ...pageMetadata({ title: "ImmoAfrica — Logements, locaux et salles vérifiés au Cameroun", description: SITE_DESCRIPTION, path: "/" }),
 };
 
 export const viewport = {

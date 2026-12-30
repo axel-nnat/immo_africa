@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { searchListings } from "@/lib/api";
 import type { SearchCriteria, SearchResponse, ListingSearchResult } from "@/lib/types";
 import { isGroupedResponse } from "@/lib/types";
@@ -6,11 +7,16 @@ import { SearchFilters } from "@/components/search/SearchFilters";
 import { ResultsList } from "@/components/search/ResultsList";
 import { GroupedResults } from "@/components/search/GroupedResults";
 import { SearchMap } from "@/components/search/SearchMap";
+import { ResultsLayout } from "@/components/search/ResultsLayout";
 import { SaveSearch } from "@/components/search/SaveSearch";
 import { Notice } from "@/components/primitives";
 import { CacheSearchResults } from "@/lib/offline/CacheSearchResults";
 
-export const metadata: Metadata = { title: "Annonces — ImmoAfrica" };
+export const metadata: Metadata = pageMetadata({
+  title: "Annonces — ImmoAfrica",
+  description: "Toutes les annonces vérifiées : logements, locaux commerciaux et salles à Douala, Yaoundé et Kribi. Cherchez par repère ou quartier.",
+  path: "/recherche",
+});
 export const dynamic = "force-dynamic";
 type RawSearchParams = Record<string, string | string[] | undefined>;
 
@@ -35,27 +41,31 @@ export default async function RecherchePage({ searchParams }: { searchParams: Pr
       : response.results;
 
   return (
-    <main className="mx-auto flex w-full max-w-[1160px] flex-col gap-6 px-4 pb-18 pt-8 sm:px-6">
+    <main className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 pb-18 pt-6 sm:gap-6 sm:px-6 sm:pt-8">
       <h1 className="title-page">Annonces</h1>
       <SearchFilters />
       <SaveSearch />
       {response ? (
-        <div className="grid items-start gap-6 lg:grid-cols-[1.75fr_1fr]">
+        <>
           <CacheSearchResults listings={listings} />
-          <div className="min-w-0">
-            {isGroupedResponse(response) ? (
-              <GroupedResults response={response} currentSearchParams={urlParams} />
-            ) : (
-              <ResultsList response={response} currentSearchParams={urlParams} />
-            )}
-          </div>
-          <div className="flex flex-col gap-2 lg:sticky lg:top-4">
-            <div className="h-[420px] lg:h-[560px]">
-              <SearchMap listings={listings} />
-            </div>
-            <p className="text-sm text-ink-soft">Les positions sont approximatives, à une centaine de mètres près.</p>
-          </div>
-        </div>
+          <ResultsLayout
+            list={
+              isGroupedResponse(response) ? (
+                <GroupedResults response={response} currentSearchParams={urlParams} />
+              ) : (
+                <ResultsList response={response} currentSearchParams={urlParams} />
+              )
+            }
+            map={
+              <>
+                <div className="h-[65vh] min-h-[360px] lg:h-[560px]">
+                  <SearchMap listings={listings} />
+                </div>
+                <p className="text-sm text-ink-soft">Les positions sont approximatives, à une centaine de mètres près.</p>
+              </>
+            }
+          />
+        </>
       ) : (
         <Notice tone="error">La recherche ne répond pas pour le moment. Réessayez dans quelques instants.</Notice>
       )}

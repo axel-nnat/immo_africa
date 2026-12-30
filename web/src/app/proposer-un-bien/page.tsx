@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { LaunchContact } from "@/components/listings/LaunchContact";
+import { pageMetadata } from "@/lib/seo";
 
 // Rendue à chaque visite : le numéro WhatsApp n'est connu qu'au démarrage du serveur.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Proposer mon bien — ImmoAfrica",
   description: "Confiez-nous votre logement, local ou salle : nous publions l’annonce gratuitement et vous transmettons les personnes intéressées.",
-};
+  path: "/proposer-un-bien",
+});
 
 const STEPS = [
   ["Envoyez-nous votre bien", "Photos (bien éclairées), prix, quartier et un repère connu de tous."],

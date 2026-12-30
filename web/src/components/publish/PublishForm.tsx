@@ -18,6 +18,8 @@ import {
 } from "@/lib/publishForm";
 import { ChoiceChip, Notice } from "@/components/primitives";
 import { StepList } from "@/components/StepList";
+import { useSession } from "@/components/layout/SessionProvider";
+import { LAUNCH_MODE } from "@/lib/launch";
 import { LocationPicker } from "./LocationPicker";
 
 const STEPS = ["Le bien", "L’emplacement", "Le prix", "Les photos", "Relecture"];
@@ -41,7 +43,9 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
   const [newPhotos, setNewPhotos] = useState<NewPhoto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
-  const [done, setDone] = useState<"submitted" | "draft" | null>(null);
+  const [done, setDone] = useState<"submitted" | "published" | "draft" | null>(null);
+  const { user } = useSession();
+  const teamListing = LAUNCH_MODE && user?.role === "admin";
   // Créée une seule fois : si l'envoi d'une photo échoue, un nouvel essai reprend la même annonce.
   const listingId = useRef(listing?.id ?? null);
   const topRef = useRef<HTMLOListElement>(null);
@@ -131,11 +135,13 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
         setNewPhotos((current) => current.filter((item) => item.key !== photo.key));
       }
 
+      let published = false;
       if (submit && needsSubmit) {
-        setProgress("Envoi pour vérification…");
-        await apiRequest(`${base}/submit`, "POST");
+        setProgress(teamListing ? "Mise en ligne…" : "Envoi pour vérification…");
+        const result = await apiRequest<{ status?: string }>(`${base}/submit`, "POST");
+        published = result?.status === "published";
       }
-      setDone(submit ? "submitted" : "draft");
+      setDone(!submit ? "draft" : published || teamListing ? "published" : "submitted");
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 403 && listingId.current === null) {
         setError("Vous avez déjà 2 annonces en cours, le maximum d’un compte propriétaire. Modifiez l’une d’elles depuis « Mes annonces ».");
@@ -150,11 +156,15 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
   if (done) {
     return (
       <section className="card flex flex-col gap-4 p-6" role="status">
-        <h2 className="title-section">{done === "submitted" ? "Annonce envoyée" : "Brouillon enregistré"}</h2>
+        <h2 className="title-section">
+          {done === "published" ? "Annonce publiée" : done === "submitted" ? "Annonce envoyée" : "Brouillon enregistré"}
+        </h2>
         <p className="text-ink-soft">
-          {done === "submitted"
-            ? "Elle apparaîtra dans les résultats dès que l’équipe l’aura approuvée. S’il manque quelque chose, vous verrez quoi corriger dans « Mes annonces »."
-            : "Vous pouvez la reprendre à tout moment depuis « Mes annonces »."}
+          {done === "published"
+            ? "Elle apparaît dans les résultats dès que ses photos sont prêtes, en général en moins d’une minute."
+            : done === "submitted"
+              ? "Elle apparaîtra dans les résultats dès que l’équipe l’aura approuvée. S’il manque quelque chose, vous verrez quoi corriger dans « Mes annonces »."
+              : "Vous pouvez la reprendre à tout moment depuis « Mes annonces »."}
         </p>
         <Link href="/mes-annonces" className="btn btn-primary self-start">
           Voir mes annonces
@@ -427,7 +437,7 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
                 </button>
               )}
               <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void save(true)}>
-                {needsSubmit ? "Envoyer pour vérification" : "Enregistrer les changements"}
+                {needsSubmit ? (teamListing ? "Publier l’annonce" : "Envoyer pour vérification") : "Enregistrer les changements"}
               </button>
             </div>
           )}

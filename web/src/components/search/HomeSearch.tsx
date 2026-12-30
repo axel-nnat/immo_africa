@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -25,8 +26,8 @@ export function HomeSearch() {
   }
 
   return (
-    <form onSubmit={submit} role="search" className="flex flex-col gap-4 rounded-[18px] border border-hairline bg-surface p-5">
-      <div role="group" aria-label="Type d’usage" className="flex flex-wrap gap-2">
+    <form onSubmit={submit} role="search" className="flex flex-col gap-4 rounded-[18px] border border-hairline bg-surface p-5 shadow-[0_8px_30px_rgba(20,92,70,0.08)]">
+      <div role="group" aria-label="Type d’usage" className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         {USAGE_OPTIONS.map((option) => (
           <ChoiceChip key={option.value} active={usage === option.value} onClick={() => setUsage(option.value)}>
             {option.label}
@@ -48,6 +49,7 @@ export function HomeSearch() {
           </select>
         </label>
         <button type="submit" className="btn btn-primary">
+          <Search aria-hidden="true" size={18} />
           Rechercher
         </button>
       </div>

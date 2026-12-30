@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Listing;
+use App\Services\Listings\ListingModerationService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -64,6 +65,12 @@ class ProcessListingPhoto implements ShouldQueue
         }
 
         $this->updatePhotoEntry([...$variants, 'status' => 'processed']);
+
+        // Annonce de l'équipe en attente de ses photos : elle part en ligne dès qu'elles sont prêtes.
+        $listing = Listing::find($this->listingId);
+        if ($listing !== null) {
+            app(ListingModerationService::class)->publishIfTeamListing($listing);
+        }
     }
 
     public function failed(Throwable $exception): void

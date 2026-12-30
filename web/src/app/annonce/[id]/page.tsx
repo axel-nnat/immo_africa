@@ -4,6 +4,8 @@ import { ListingDetailView } from "@/components/listings/ListingDetailView";
 import { getBlockedRanges, getInspection, getListing, ListingApiError } from "@/lib/api/listings";
 import { isBookable } from "@/lib/booking";
 import { CacheListingView } from "@/lib/offline/CacheListingView";
+import { formatFcfa, formatPricePeriodSuffix, formatSurface } from "@/lib/format";
+import { excerpt, pageMetadata } from "@/lib/seo";
 
 interface ListingPageProps {
   params: Promise<{ id: string }>;
@@ -22,10 +24,21 @@ export async function generateMetadata({ params }: ListingPageProps): Promise<Me
 
   try {
     const listing = await getListing(id);
-    return {
-      title: `${listing.title ?? "Annonce"} — ImmoAfrica`,
-      description: listing.description?.slice(0, 160) ?? "Découvrez cette annonce sur ImmoAfrica.",
-    };
+    const title = listing.title ?? "Annonce";
+    const price = listing.price !== null ? `${formatFcfa(listing.price)}${formatPricePeriodSuffix(listing.price_period)}` : null;
+    const place = [listing.neighborhood, listing.city].filter(Boolean).join(", ");
+    const facts = [place, formatSurface(listing.surface_m2), price].filter(Boolean).join(" · ");
+    const description = excerpt(
+      [facts, listing.landmark ? `Repère : ${listing.landmark}.` : "", listing.description ?? ""].filter(Boolean).join(". ").replace(/\.\./g, "."),
+      200,
+    );
+    const photo = listing.photo_urls.find((url) => /^https?:\/\//.test(url));
+    return pageMetadata({
+      title: price ? `${title} — ${price}` : title,
+      description: description || "Découvrez cette annonce vérifiée sur ImmoAfrica.",
+      path: `/annonce/${id}`,
+      image: photo ? { url: photo, alt: title } : null,
+    });
   } catch (error) {
     if (error instanceof ListingApiError && error.kind === "not_found") {
       return { title: "Annonce introuvable — ImmoAfrica" };

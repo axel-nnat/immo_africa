@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { FilteredSearchResponse } from "@/lib/types";
 import { ListingCard } from "./ListingCard";
-import { NoResults } from "./NoResults";
+import { hasSearchFilters, NoResults } from "./NoResults";
 
 export function ResultsList({
   response,
@@ -11,7 +11,7 @@ export function ResultsList({
   currentSearchParams: URLSearchParams;
 }) {
   const { results, pagination } = response;
-  if (results.length === 0) return <NoResults />;
+  if (results.length === 0) return <NoResults hasFilters={hasSearchFilters(currentSearchParams)} />;
 
   function pageHref(page: number): string {
     const params = new URLSearchParams(currentSearchParams);

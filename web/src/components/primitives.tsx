@@ -54,7 +54,7 @@ export function ChoiceChip({ active, onClick, children }: { active: boolean; onC
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`min-h-11 rounded-full border px-[18px] py-2 text-[15px] font-semibold ${
+      className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-[18px] py-2 text-[15px] font-semibold transition-colors ${
         active ? "border-forest bg-forest text-white" : "border-control bg-surface text-[#3d4349] hover:border-forest"
       }`}
     >

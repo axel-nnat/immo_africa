@@ -1,6 +1,8 @@
 "use client";
 
+import { CircleCheck, PhoneCall } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { SiWhatsapp } from "react-icons/si";
 import { publicApiRequest } from "@/lib/api/client";
 import { whatsappLink } from "@/lib/launch";
 import { normalizePhone } from "@/lib/phone";
@@ -64,15 +66,22 @@ export function LaunchContact({
   return (
     <div className="flex flex-col gap-3">
       {whatsapp && (
-        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp">
+          <SiWhatsapp aria-hidden="true" size={18} />
           Écrire sur WhatsApp
         </a>
       )}
 
       {sent ? (
-        <Notice tone="success">Merci ! Nous vous rappelons très vite au {normalizePhone(phone)}.</Notice>
+        <Notice tone="success">
+          <span className="inline-flex items-start gap-2">
+            <CircleCheck aria-hidden="true" size={20} className="mt-0.5 shrink-0" />
+            <span>Merci ! Nous vous rappelons très vite au {normalizePhone(phone)}.</span>
+          </span>
+        </Notice>
       ) : !open ? (
         <button type="button" className={`btn ${whatsapp ? "btn-secondary" : "btn-primary"}`} onClick={() => setOpen(true)}>
+          <PhoneCall aria-hidden="true" size={18} />
           {callbackTitle}
         </button>
       ) : (

@@ -54,13 +54,17 @@
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-center text-[15px] font-semibold leading-tight disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-center text-[15px] font-semibold leading-tight transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
     @apply border-forest bg-forest text-white hover:bg-forest-ink;
   }
   .btn-secondary {
     @apply border-control bg-surface text-ink hover:border-forest hover:text-forest;
+  }
+  /* Vert WhatsApp reconnaissable, texte foncé pour un contraste lisible. */
+  .btn-whatsapp {
+    @apply border-[#25d366] bg-[#25d366] text-[#0b2e1f] hover:border-[#1ebe5a] hover:bg-[#1ebe5a];
   }
   .btn-danger {
     @apply border-terracotta bg-surface text-terracotta hover:bg-terracotta-tint;

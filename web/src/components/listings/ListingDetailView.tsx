@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import Link from "next/link";
 import type { ListingDetail, PublicInspection } from "@/lib/api/listings";
 import { FEES } from "@/lib/fees";
@@ -10,16 +11,13 @@ import { isBookable, todayInDouala, type BlockedRange } from "@/lib/booking";
 import { ApplyLink } from "./ApplyLink";
 import { ContactOwner } from "./ContactOwner";
 import { LaunchContact } from "./LaunchContact";
+import { MobileContactBar } from "./MobileContactBar";
 import { LAUNCH_MODE } from "@/lib/launch";
 import { PhotoGallery } from "./PhotoGallery";
 import { ScoreBars } from "./ScoreBars";
 
 function OutlineCheck() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-5 w-5 shrink-0 text-forest">
-      <path strokeLinecap="round" strokeLinejoin="round" d="m5 12 4 4L19 6" />
-    </svg>
-  );
+  return <Check aria-hidden="true" strokeWidth={2.4} className="h-5 w-5 shrink-0 text-forest" />;
 }
 
 function InspectionSection({ detail, inspection }: { detail: ListingDetail; inspection: PublicInspection | null }) {
@@ -118,13 +116,14 @@ export function ListingDetailView({
   const bookable = isBookable(detail);
   const title = detail.title ?? "Annonce sans titre";
   const place = [detail.neighborhood, detail.city].filter(Boolean).join(", ");
+  const whatsappMessage = `Bonjour, je suis intéressé(e) par l’annonce « ${title} »${place ? ` (${place})` : ""} sur ImmoAfrica (n° ${detail.id}). Est-elle toujours disponible ?`;
   const facts = [
     formatSurface(detail.surface_m2),
     detail.property_type && (PROPERTY_TYPE_LABELS[detail.property_type] ?? detail.property_type),
   ].filter(Boolean);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 pb-18 pt-6 sm:px-6">
+    <main className={`mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-4 pt-6 sm:px-6 ${LAUNCH_MODE ? "pb-28 lg:pb-18" : "pb-18"}`}>
       <Link href="/recherche" className="link inline-flex min-h-11 w-fit items-center">
         Retour aux résultats
       </Link>
@@ -136,7 +135,7 @@ export function ListingDetailView({
           <header className="flex flex-col gap-2.5">
             <div className="flex flex-wrap gap-1.5">
               {detail.usage_class && <UsageBadge usageClass={detail.usage_class} />}
-              <IndiceChip value={detail.indice_immoafrica} />
+              {!LAUNCH_MODE && <IndiceChip value={detail.indice_immoafrica} />}
             </div>
             <h1 className="title-page">{title}</h1>
             {detail.landmark && (
@@ -149,10 +148,12 @@ export function ListingDetailView({
               <span>{place || "Localisation non communiquée"}</span>
               {facts.length > 0 && <span> · {facts.join(" · ")}</span>}
             </p>
-            {/* Sur téléphone, le bloc de contact est plus bas : on y mène directement. */}
-            <a href="#contact" className="btn btn-primary mt-2 lg:hidden">
-              Prix et contact
-            </a>
+            {/* Sur téléphone, le bloc de contact est plus bas : on y mène directement (la barre du bas suffit en lancement). */}
+            {!LAUNCH_MODE && (
+              <a href="#contact" className="btn btn-primary mt-2 lg:hidden">
+                Prix et contact
+              </a>
+            )}
           </header>
 
           <section aria-labelledby="description-title" className="card flex flex-col gap-4 p-6">
@@ -175,7 +176,7 @@ export function ListingDetailView({
             )}
           </section>
 
-          <InspectionSection detail={detail} inspection={inspection} />
+          {!LAUNCH_MODE && <InspectionSection detail={detail} inspection={inspection} />}
         </div>
 
         <aside className="flex flex-col gap-5">
@@ -190,7 +191,7 @@ export function ListingDetailView({
             {LAUNCH_MODE ? (
               <LaunchContact
                 listingId={detail.id}
-                whatsappMessage={`Bonjour, je suis intéressé(e) par l’annonce « ${title} »${place ? ` (${place})` : ""} sur ImmoAfrica (n° ${detail.id}). Est-elle toujours disponible ?`}
+                whatsappMessage={whatsappMessage}
                 callbackTitle="Être rappelé pour ce bien"
                 defaultMessage="Je souhaite visiter ce bien."
               />
@@ -239,6 +240,9 @@ export function ListingDetailView({
           )}
         </aside>
       </div>
+      {LAUNCH_MODE && (
+        <MobileContactBar price={`${formatFcfa(detail.price)}${formatPricePeriodSuffix(detail.price_period)}`} whatsappMessage={whatsappMessage} />
+      )}
     </main>
   );
 }

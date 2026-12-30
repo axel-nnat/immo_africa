@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Listings;
 
-use App\Enums\ListingModerationDecision;
 use App\Enums\LeaseStatus;
+use App\Enums\ListingModerationDecision;
 use App\Enums\ListingStatus;
 use App\Exceptions\ListingModerationConflict;
 use App\Models\Lease;
@@ -247,9 +247,42 @@ final class ListingModerationService
         }, attempts: 3);
     }
 
+    /**
+     * Phase de lancement : une annonce mise en ligne par l'équipe (rôle admin)
+     * n'a pas à repasser par sa propre file de modération. Elle est publiée
+     * dès que ses médias sont prêts ; sinon elle attend la fin du traitement.
+     */
+    public function publishIfTeamListing(Listing $listing): Listing
+    {
+        $fresh = $listing->fresh() ?? $listing;
+        $owner = User::query()->find($fresh->owner_id);
+
+        if (! $this->isTeamListing($fresh, $owner) || $owner === null
+            || $fresh->status !== ListingStatus::PendingModeration || $this->hasMediaInProcessing($fresh)) {
+            return $fresh;
+        }
+
+        try {
+            return $this->decide($fresh, $owner, ListingModerationDecision::Approve);
+        } catch (ListingModerationConflict) {
+            // Traitée entre-temps ou médias encore en cours : rien à faire de plus.
+            return $fresh->refresh();
+        }
+    }
+
+    private function isTeamListing(Listing $listing, ?User $owner = null): bool
+    {
+        if (! (bool) config('immoafrica.launch_mode')) {
+            return false;
+        }
+        $owner ??= User::query()->find($listing->owner_id);
+
+        return $owner?->role === 'admin';
+    }
+
     private function markForReviewIfPublished(Listing $listing): bool
     {
-        if ($listing->status !== ListingStatus::Published) {
+        if ($listing->status !== ListingStatus::Published || $this->isTeamListing($listing)) {
             return false;
         }
 

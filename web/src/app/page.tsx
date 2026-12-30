@@ -1,5 +1,7 @@
+import { ArrowRight, BadgeCheck, Camera, PhoneCall, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { LAUNCH_MODE } from "@/lib/launch";
+import { SiWhatsapp } from "react-icons/si";
+import { LAUNCH_MODE, whatsappLink } from "@/lib/launch";
 import { HomeSearch } from "@/components/search/HomeSearch";
 import { ListingCard } from "@/components/search/ListingCard";
 import { ScoreBars } from "@/components/listings/ScoreBars";
@@ -58,17 +60,54 @@ async function featuredListings(): Promise<ListingSearchResult[]> {
   }
 }
 
+const TRUST_POINTS = [
+  { Icon: PhoneCall, title: "Vérifiées par téléphone", text: "Nous appelons chaque propriétaire pour confirmer le bien, son prix et sa disponibilité avant de publier." },
+  { Icon: Camera, title: "Photos du vrai bien", text: "Pas d’images prises sur Internet : les photos viennent du propriétaire et montrent le bien tel qu’il est." },
+  { Icon: BadgeCheck, title: "Prix clairs, en FCFA", text: "Le loyer, les charges et la caution sont affichés. Aucun frais n’est demandé sur le site." },
+];
+
+/** Tant qu'aucune annonce n'est en ligne : on l'annonce franchement, avec une suite possible. */
+function FirstListingsSoon() {
+  const whatsapp = whatsappLink("Bonjour ImmoAfrica, prévenez-moi quand de nouvelles annonces sont en ligne. Je cherche : ");
+  return (
+    <div className="card flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+      <div className="flex items-start gap-4">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-ocre-tint text-ocre-ink">
+          <Sparkles aria-hidden="true" size={24} />
+        </span>
+        <div className="flex flex-col gap-1">
+          <h3 className="text-lg font-semibold">Les premières annonces arrivent</h3>
+          <p className="text-ink-soft">Dites-nous ce que vous cherchez : nous vous prévenons dès qu’un bien correspond.</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        {whatsapp && (
+          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp">
+            <SiWhatsapp aria-hidden="true" size={18} />
+            Être prévenu
+          </a>
+        )}
+        <Link href="/proposer-un-bien" className="btn btn-secondary">
+          Proposer mon bien
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 export default async function Home() {
   const featured = await featuredListings();
 
   return (
     <main>
       <section className="overflow-hidden bg-mist">
-        <div className="mx-auto flex max-w-[1160px] flex-col gap-7 px-4 pb-6 pt-10 sm:px-6 sm:pt-16">
-          <h1 className="max-w-[17ch] font-serif text-[clamp(38px,5.2vw,64px)] font-semibold leading-[1.05] tracking-[-0.015em]">
+        <div className="mx-auto flex max-w-[1160px] flex-col gap-5 px-4 pb-6 pt-7 sm:gap-7 sm:px-6 sm:pt-16">
+          <h1 className="max-w-[17ch] font-serif text-[clamp(32px,5.2vw,64px)] font-semibold leading-[1.05] tracking-[-0.015em]">
             Donnez un repère, trouvez votre logement.
           </h1>
-          <p className="max-w-[56ch] text-[19px] text-[#3d4349]">
+          {/* Sur téléphone, une phrase courte : la recherche reste visible dès l'ouverture. */}
+          <p className="text-[17px] text-[#3d4349] sm:hidden">Cherchez par carrefour, marché ou quartier. Prix en FCFA.</p>
+          <p className="hidden max-w-[56ch] text-[19px] text-[#3d4349] sm:block">
             Un carrefour, un marché, une pharmacie : cherchez comme vous donnez votre adresse. Les annonces sont relues
             avant d’être publiées et les prix sont en FCFA.
           </p>
@@ -85,53 +124,75 @@ export default async function Home() {
       </section>
 
       <div className="mx-auto flex max-w-[1160px] flex-col gap-16 px-4 py-14 sm:gap-20 sm:px-6 sm:py-18">
-        {featured.length > 0 && (
-          <section className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-              <h2 className="font-serif text-[28px] font-semibold leading-tight sm:text-[32px]">
-                Pour habiter, travailler ou recevoir
-              </h2>
-              <Link href="/recherche" className="link">
+        <section className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+            <h2 className="font-serif text-[28px] font-semibold leading-tight sm:text-[32px]">
+              {LAUNCH_MODE ? "Dernières annonces" : "Pour habiter, travailler ou recevoir"}
+            </h2>
+            {featured.length > 0 && (
+              <Link href="/recherche" className="link inline-flex items-center gap-1">
                 Voir toutes les annonces
+                <ArrowRight aria-hidden="true" size={16} />
               </Link>
-            </div>
+            )}
+          </div>
+          {featured.length > 0 ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {featured.map((listing) => (
                 <ListingCard key={listing.id} listing={listing} layout="tile" />
               ))}
             </div>
+          ) : (
+            <FirstListingsSoon />
+          )}
+        </section>
+
+        {LAUNCH_MODE ? (
+          <section className="flex flex-col gap-6">
+            <h2 className="font-serif text-[28px] font-semibold leading-tight sm:text-[32px]">Des annonces suivies par notre équipe</h2>
+            <ul className="grid gap-4 sm:grid-cols-3">
+              {TRUST_POINTS.map(({ Icon, title, text }) => (
+                <li key={title} className="card flex flex-col gap-3 p-6">
+                  <span className="grid h-11 w-11 place-items-center rounded-full bg-forest-tint text-forest">
+                    <Icon aria-hidden="true" size={22} />
+                  </span>
+                  <h3 className="text-lg font-semibold">{title}</h3>
+                  <p className="text-ink-soft">{text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <section className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+            <div className="flex flex-col gap-4">
+              <h2 className="font-serif text-[28px] font-semibold leading-tight sm:text-[32px]">
+                Quelqu’un est passé voir avant vous
+              </h2>
+              <p className="text-lg text-ink-soft">
+                Un inspecteur visite le bien et vérifie 47 points, du quartier à l’état du bâtiment. Le résultat devient
+                l’Indice ImmoAfrica, une note sur 100 affichée avec les points à surveiller.
+              </p>
+              <p className="text-ink-soft">Un bien pas encore inspecté l’indique clairement.</p>
+            </div>
+            <div className="card flex flex-col gap-4 p-6">
+              <div className="flex items-baseline justify-between gap-4">
+                <strong>Exemple de note</strong>
+                <span className="text-[34px] font-semibold tabular-nums text-indigo">
+                  84<span className="text-base">/100</span>
+                </span>
+              </div>
+              <ScoreBars scores={EXAMPLE_SCORES} />
+            </div>
           </section>
         )}
-
-        <section className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
-          <div className="flex flex-col gap-4">
-            <h2 className="font-serif text-[28px] font-semibold leading-tight sm:text-[32px]">
-              Quelqu’un est passé voir avant vous
-            </h2>
-            <p className="text-lg text-ink-soft">
-              Un inspecteur visite le bien et vérifie 47 points, du quartier à l’état du bâtiment. Le résultat devient
-              l’Indice ImmoAfrica, une note sur 100 affichée avec les points à surveiller.
-            </p>
-            <p className="text-ink-soft">Un bien pas encore inspecté l’indique clairement.</p>
-          </div>
-          <div className="card flex flex-col gap-4 p-6">
-            <div className="flex items-baseline justify-between gap-4">
-              <strong>Exemple de note</strong>
-              <span className="font-mono text-[34px] font-semibold text-indigo">
-                84<span className="text-base">/100</span>
-              </span>
-            </div>
-            <ScoreBars scores={EXAMPLE_SCORES} />
-          </div>
-        </section>
 
         <section className="flex flex-col gap-6">
           <h2 className="font-serif text-[28px] font-semibold leading-tight sm:text-[32px]">Louer, du premier clic à la remise des clés</h2>
           <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map(([title, text], index) => (
-              <li key={title} className="flex flex-col gap-2 border-t-2 border-forest pt-4">
-                <span className="font-mono font-semibold text-forest">{index + 1}</span>
-                <h3 className="font-serif text-xl font-semibold">{title}</h3>
+              <li key={title} className="flex flex-col gap-2">
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-forest text-sm font-semibold text-white">{index + 1}</span>
+                <h3 className="text-lg font-semibold">{title}</h3>
                 <p className="text-ink-soft">{text}</p>
               </li>
             ))}

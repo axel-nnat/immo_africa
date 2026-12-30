@@ -79,7 +79,7 @@ class ListingController extends Controller
         }
 
         try {
-            $updated = $this->moderation->submit($listing);
+            $updated = $this->moderation->publishIfTeamListing($this->moderation->submit($listing));
         } catch (ListingModerationConflict $exception) {
             return ApiResponse::error(
                 $exception->getMessage(),
@@ -87,6 +87,10 @@ class ListingController extends Controller
             );
         }
 
-        return ApiResponse::success(new ListingResource($updated), 'Annonce envoyée en modération.');
+        $message = $updated->status === ListingStatus::Published
+            ? 'Annonce publiée.'
+            : 'Annonce envoyée en modération.';
+
+        return ApiResponse::success(new ListingResource($updated), $message);
     }
 }

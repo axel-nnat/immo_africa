@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { LaunchContact } from "@/components/listings/LaunchContact";
+import { pageMetadata } from "@/lib/seo";
 
 // Rendue à chaque visite : le numéro WhatsApp n'est connu qu'au démarrage du serveur.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Qui sommes-nous ? — ImmoAfrica",
   description: "ImmoAfrica aide à trouver un logement, un local ou une salle au Cameroun, avec des annonces vérifiées par notre équipe.",
-};
+  path: "/a-propos",
+});
 
 export default function AboutPage() {
   return (
