@@ -20,7 +20,7 @@ export function AdminLoginForm({ nextPath }: { nextPath: string | null }) {
     fetch("/api/session", { cache: "no-store" })
       .then((response) => response.json())
       .then((body: { user: SessionUser | null }) => {
-        if (active && body.user?.role === "admin") window.location.replace(nextPath ?? "/admin/contacts");
+        if (active && body.user?.role === "admin") window.location.replace(nextPath ?? "/admin");
       })
       .catch(() => undefined);
     return () => {
@@ -46,7 +46,7 @@ export function AdminLoginForm({ nextPath }: { nextPath: string | null }) {
       const user = await openSession(token);
       if (user.role !== "admin") throw new Error("Ce compte n’a pas accès à l’administration.");
       // Rechargement complet : l'en-tête et les pages privées relisent la session.
-      window.location.assign(nextPath ?? "/admin/contacts");
+      window.location.assign(nextPath ?? "/admin");
     } catch (cause) {
       setPassword("");
       setError(cause instanceof Error ? cause.message : "La connexion a échoué. Réessayez.");

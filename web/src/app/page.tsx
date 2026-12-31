@@ -1,7 +1,7 @@
 import { ArrowRight, BadgeCheck, Camera, PhoneCall, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { SiWhatsapp } from "react-icons/si";
-import { LAUNCH_MODE, whatsappLink } from "@/lib/launch";
+import { WhatsappButton } from "@/components/WhatsappButton";
+import { LAUNCH_MODE } from "@/lib/launch";
 import { HeroSlideshow } from "@/components/home/HeroSlideshow";
 import { HomeSearch } from "@/components/search/HomeSearch";
 import { ListingCard } from "@/components/search/ListingCard";
@@ -69,7 +69,6 @@ const TRUST_POINTS = [
 
 /** Tant qu'aucune annonce n'est en ligne : on l'annonce franchement, avec une suite possible. */
 function FirstListingsSoon() {
-  const whatsapp = whatsappLink("Bonjour ImmoAfrica, prévenez-moi quand de nouvelles annonces sont en ligne. Je cherche : ");
   return (
     <div className="card flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
       <div className="flex items-start gap-4">
@@ -82,12 +81,7 @@ function FirstListingsSoon() {
         </div>
       </div>
       <div className="flex flex-wrap gap-3">
-        {whatsapp && (
-          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp">
-            <SiWhatsapp aria-hidden="true" size={18} />
-            Être prévenu
-          </a>
-        )}
+        <WhatsappButton message={"Bonjour ImmoAfrica, prévenez-moi quand de nouvelles annonces sont en ligne. Je cherche : "} label="Être prévenu" />
         <Link href="/proposer-un-bien" className="btn btn-secondary">
           Proposer mon bien
         </Link>

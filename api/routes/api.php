@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Admin\CniReviewController;
 use App\Http\Controllers\Api\V1\Admin\IdentityReviewController;
 use App\Http\Controllers\Api\V1\Admin\InspectionQueueController;
 use App\Http\Controllers\Api\V1\Admin\ListingModerationController;
+use App\Http\Controllers\Api\V1\Admin\TeamController;
 use App\Http\Controllers\Api\V1\ApplicationController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BookingController;
@@ -22,6 +23,8 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\RentPaymentController;
 use App\Http\Controllers\Api\V1\SavedSearchController;
 use App\Http\Controllers\Api\V1\SearchController;
+use App\Http\Controllers\Api\V1\SiteSettingsController;
+use App\Http\Controllers\Api\V1\SiteStatsController;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -113,6 +116,14 @@ Route::prefix('v1')->group(function () {
             Route::get('/inspection-criteria', [InspectionQueueController::class, 'criteria']);
             Route::get('/contact-requests', [ContactRequestController::class, 'index']);
             Route::post('/contact-requests/{contactRequest}/handled', [ContactRequestController::class, 'markHandled']);
+
+            // Administration complète depuis le site : réglages, équipe, statistiques.
+            Route::put('/site-settings', [SiteSettingsController::class, 'update']);
+            Route::get('/stats', [SiteStatsController::class, 'stats']);
+            Route::get('/team', [TeamController::class, 'index']);
+            Route::post('/team', [TeamController::class, 'store']);
+            Route::delete('/team/{user}', [TeamController::class, 'destroy']);
+            Route::put('/password', [TeamController::class, 'password']);
         });
         Route::prefix('admin/moderation')->group(function () {
             Route::get('/listings', [ListingModerationController::class, 'index']);
@@ -175,4 +186,8 @@ Route::prefix('v1')->group(function () {
     // « Être rappelé » : public, sans compte, fortement limité.
     Route::post('/contact-requests', [ContactRequestController::class, 'store'])
         ->middleware('throttle:contact-requests');
+
+    // Coordonnées affichées sur le site, et statistiques de visite anonymes.
+    Route::get('/site-settings', [SiteSettingsController::class, 'show']);
+    Route::post('/track', [SiteStatsController::class, 'track'])->middleware('throttle:track');
 });

@@ -8,6 +8,7 @@ use App\Console\Commands\FlagLateRentPayments;
 use App\Console\Commands\SendBookingReviewReminders;
 use App\Console\Commands\SendRentReminders;
 use App\Console\Commands\WatchModerationSla;
+use App\Http\Controllers\Api\V1\SiteStatsController;
 use App\Jobs\ExpireBoostOrders;
 use App\Jobs\Payments\RetryPendingPayments;
 use Illuminate\Foundation\Inspiring;
@@ -37,3 +38,6 @@ Schedule::command(SendRentReminders::class)->dailyAt('09:00');
 Schedule::command(FlagLateRentPayments::class)->dailyAt('09:05');
 Schedule::command(ApplyLatePenalties::class)->dailyAt('09:10');
 Schedule::job(new RetryPendingPayments)->everyFiveMinutes()->withoutOverlapping();
+
+// Statistiques de visite : gardées 13 mois.
+Schedule::call(fn () => SiteStatsController::prune())->dailyAt('03:30')->name('prune-site-events');

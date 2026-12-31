@@ -150,6 +150,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Formulaire public « Être rappelé » : assez large pour un vrai
         // visiteur, trop étroit pour remplir la base de fausses demandes.
+        RateLimiter::for('track', function (Request $request) {
+            return Limit::perMinute(120)->by('track-ip:'.$request->ip());
+        });
+
         RateLimiter::for('contact-requests', function (Request $request) {
             return [
                 Limit::perMinute(3)->by('contact-ip:'.$request->ip()),

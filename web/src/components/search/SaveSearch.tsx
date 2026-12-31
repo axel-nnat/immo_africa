@@ -7,7 +7,8 @@ import { useState } from "react";
 import { useSession } from "@/components/layout/SessionProvider";
 import { Notice } from "@/components/primitives";
 import { apiRequest } from "@/lib/api/client";
-import { LAUNCH_MODE, whatsappLink } from "@/lib/launch";
+import { LAUNCH_MODE } from "@/lib/launch";
+import { useContact } from "@/components/layout/SiteSettingsProvider";
 import { criteriaFromParams, describeCriteria } from "@/lib/savedSearch";
 
 /** Enregistre la recherche affichée comme alerte ; l'API demande au moins un usage. */
@@ -18,12 +19,13 @@ export function SaveSearch() {
   const [result, setResult] = useState<{ search: string; saved: boolean; message?: string } | null>(null);
   const criteria = criteriaFromParams(params);
   const search = params.toString();
+  const contact = useContact();
 
   if (LAUNCH_MODE) {
     if (!criteria.usage_class) return null;
     // Pendant le lancement, pas de compte visiteur : la demande part sur WhatsApp.
     const described = describeCriteria(criteria);
-    const whatsapp = whatsappLink(
+    const whatsapp = contact.whatsappLink(
       `Bonjour ImmoAfrica, prévenez-moi quand une nouvelle annonce correspond à ma recherche${described ? ` : ${described}` : ""}.`,
     );
     if (!whatsapp) return null;

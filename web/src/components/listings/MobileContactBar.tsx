@@ -1,14 +1,17 @@
+"use client";
+
 import { Phone } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
-import { contactWhatsapp, whatsappLink } from "@/lib/launch";
+import { useContact } from "@/components/layout/SiteSettingsProvider";
 
 /**
  * Barre de contact fixée en bas de l'écran sur téléphone : le prix et les deux
  * façons de nous joindre restent sous le pouce pendant toute la lecture.
  */
 export function MobileContactBar({ price, whatsappMessage }: { price: string; whatsappMessage: string }) {
-  const whatsapp = whatsappLink(whatsappMessage);
-  const phone = contactWhatsapp();
+  const contact = useContact();
+  const whatsapp = contact.whatsappLink(whatsappMessage);
+  const phone = contact.contact_phone;
   if (!whatsapp && !phone) return null;
 
   return (

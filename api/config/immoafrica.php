@@ -59,4 +59,9 @@ return [
     // l'adresse IP réelle du visiteur. Vide : l'en-tête du relais est ignoré.
     'relay_key' => env('PROXY_KEY', ''),
 
+    // Coordonnées par défaut, tant que l'équipe ne les a pas changées dans
+    // l'administration (page Réglages).
+    'admin_phone' => env('ADMIN_PHONE'),
+    'contact_whatsapp' => env('CONTACT_WHATSAPP', env('ADMIN_PHONE')),
+
 ];

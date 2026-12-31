@@ -2,8 +2,8 @@
 
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState, type MouseEvent } from "react";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { LAUNCH_MODE } from "@/lib/launch";
 import type { UserRole } from "@/lib/session/types";
@@ -44,11 +44,11 @@ const NAV: Record<UserRole | "visitor", { badge?: string; links: NavLink[]; cta:
     badge: "Administration",
     links: LAUNCH_MODE
       ? [
-          { href: "/admin/contacts", label: "Demandes de contact" },
-          { href: "/mes-annonces", label: "Annonces publiées" },
+          { href: "/admin", label: "Tableau de bord" },
+          { href: "/admin/contacts", label: "Demandes" },
+          { href: "/mes-annonces", label: "Annonces" },
           { href: "/publier", label: "Publier" },
-          { href: "/admin/moderation", label: "À valider" },
-          PROFILE,
+          { href: "/admin/reglages", label: "Réglages" },
         ]
       : [
           { href: "/admin/moderation", label: "Annonces à vérifier" },
@@ -60,31 +60,9 @@ const NAV: Record<UserRole | "visitor", { badge?: string; links: NavLink[]; cta:
   },
 };
 
-// Accès discret à l'espace équipe : 5 touches sur le logo, sans pause de plus
-// d'une seconde et demie entre deux touches (au doigt, on tape moins vite).
-const STAFF_TAPS = 5;
-const STAFF_TAP_GAP_MS = 1500;
-
 export function SiteHeader() {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, ready } = useSession();
-  const taps = useRef<number[]>([]);
-
-  function onLogoClick(event: MouseEvent<HTMLAnchorElement>) {
-    const now = Date.now();
-    const last = taps.current.at(-1);
-    const recent = last !== undefined && now - last <= STAFF_TAP_GAP_MS ? [...taps.current, now] : [now];
-    taps.current = recent;
-    // Pas de contour de focus après un clic ou une touche : il reste pour la navigation au clavier.
-    if (event.detail > 0) event.currentTarget.blur();
-    // Après la première touche, on reste sur place pour pouvoir compter les suivantes.
-    if (recent.length > 1) event.preventDefault();
-    if (recent.length >= STAFF_TAPS) {
-      taps.current = [];
-      router.push(user?.role === "admin" ? "/admin/contacts" : "/admin/connexion");
-    }
-  }
   const [openOn, setOpenOn] = useState<string | null>(null);
   // Le menu se referme de lui-même dès que l'adresse change.
   const open = openOn === pathname;
@@ -111,7 +89,7 @@ export function SiteHeader() {
     <header className="border-b border-hairline bg-surface">
       <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-x-7 gap-y-1 px-4 py-3 sm:px-6">
         <span className="inline-flex items-center gap-5">
-          <Link href="/" onClick={onLogoClick} className="inline-flex min-h-[46px] items-center">
+          <Link href="/" aria-label="ImmoAfrica, accueil" className="inline-flex min-h-[46px] items-center">
             <Logo />
           </Link>
           {nav.badge && (

@@ -4,9 +4,9 @@ import { CircleCheck, PhoneCall } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { SiWhatsapp } from "react-icons/si";
 import { publicApiRequest } from "@/lib/api/client";
-import { whatsappLink } from "@/lib/launch";
 import { normalizePhone } from "@/lib/phone";
 import { Notice } from "@/components/primitives";
+import { useContact } from "@/components/layout/SiteSettingsProvider";
 
 /**
  * Contact sans compte, pendant la phase de lancement : WhatsApp en un clic,
@@ -32,7 +32,7 @@ export function LaunchContact({
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
-  const whatsapp = whatsappLink(whatsappMessage);
+  const whatsapp = useContact().whatsappLink(whatsappMessage);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

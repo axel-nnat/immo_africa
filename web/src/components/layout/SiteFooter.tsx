@@ -1,8 +1,9 @@
-import { ArrowUp, MapPin, Phone } from "lucide-react";
+import { ArrowUp, LockKeyhole, Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
-import { SiWhatsapp } from "react-icons/si";
+import { SiFacebook, SiInstagram, SiTiktok, SiWhatsapp } from "react-icons/si";
 import { Logo } from "@/components/brand/Logo";
-import { contactWhatsapp, LAUNCH_MODE, whatsappLink } from "@/lib/launch";
+import { LAUNCH_MODE, whatsappLink } from "@/lib/launch";
+import { defaultSiteSettings, type SiteSettings } from "@/lib/siteSettings";
 import { CITIES } from "@/lib/listingOptions";
 
 type Column = { title: string; links: readonly (readonly [string, string])[] };
@@ -66,9 +67,14 @@ function formatPhone(phone: string): string {
   return `+237 ${local.slice(0, 1)} ${local.slice(1).replace(/(\d{2})(?=\d)/g, "$1 ")}`;
 }
 
-export function SiteFooter() {
-  const phone = contactWhatsapp();
-  const whatsapp = whatsappLink("Bonjour ImmoAfrica, j’ai une question.");
+export function SiteFooter({ settings = defaultSiteSettings() }: { settings?: SiteSettings }) {
+  const phone = settings.contact_phone;
+  const whatsapp = settings.contact_whatsapp ? whatsappLink("Bonjour ImmoAfrica, j’ai une question.", settings.contact_whatsapp) : null;
+  const socials = [
+    { href: settings.facebook_url, label: "Facebook", Icon: SiFacebook },
+    { href: settings.instagram_url, label: "Instagram", Icon: SiInstagram },
+    { href: settings.tiktok_url, label: "TikTok", Icon: SiTiktok },
+  ].filter((social): social is { href: string; label: string; Icon: typeof SiFacebook } => social.href !== null);
   const year = new Date().getFullYear();
 
   return (
@@ -112,6 +118,34 @@ export function SiteFooter() {
               )}
             </div>
           )}
+
+          {(settings.contact_email || socials.length > 0) && (
+            <div className="flex flex-wrap items-center gap-3">
+              {settings.contact_email && (
+                <a href={`mailto:${settings.contact_email}`} className="inline-flex min-h-11 items-center gap-2 text-white hover:underline">
+                  <Mail aria-hidden="true" size={17} className="text-[#e0a447]" />
+                  {settings.contact_email}
+                </a>
+              )}
+              {socials.length > 0 && (
+                <ul aria-label="Réseaux sociaux" className="flex items-center gap-2">
+                  {socials.map(({ href, label, Icon }) => (
+                    <li key={label}>
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`ImmoAfrica sur ${label}`}
+                        className="grid h-10 w-10 place-items-center rounded-full border border-white/15 text-white transition-colors hover:border-white/40 hover:bg-white/5"
+                      >
+                        <Icon aria-hidden="true" size={17} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
@@ -138,6 +172,10 @@ export function SiteFooter() {
                 Unsplash
               </a>
             </span>
+            <Link href="/admin/connexion" rel="nofollow" className="inline-flex items-center gap-1.5 hover:text-white">
+              <LockKeyhole aria-hidden="true" size={14} />
+              Espace équipe
+            </Link>
             <a href="#" className="inline-flex items-center gap-1.5 hover:text-white">
               <ArrowUp aria-hidden="true" size={15} />
               Haut de page

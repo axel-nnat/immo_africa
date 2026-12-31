@@ -91,3 +91,18 @@ Certains opérateurs camerounais bloquent les adresses de Render : `….onrender
    - `PROXY_KEY` = une longue suite de caractères au hasard (bouton **Generate**).
 4. Donne la même clé au relais : `npx wrangler secret put PROXY_KEY`, puis colle-la.
 5. **Save, rebuild, and deploy** dans Render. Partage désormais l'adresse du relais, pas celle en `onrender.com`.
+
+## Administration depuis le site
+
+Une fois connecté (lien « Espace équipe » en bas de chaque page), tout se gère
+sans revenir sur Render :
+
+- **Tableau de bord** (`/admin`) : visiteurs par jour, pages vues, clics
+  WhatsApp et appels, liens les plus cliqués, provenance et appareils.
+  Statistiques anonymes (ni cookie, ni adresse IP), gardées 13 mois.
+- **Réglages** (`/admin/reglages`) : numéro WhatsApp et d'appel, email,
+  réseaux sociaux, membres de l'équipe, mot de passe.
+
+`CONTACT_WHATSAPP` / `ADMIN_PHONE` ne servent plus que de valeur par défaut.
+`ADMIN_PASSWORD` n'est réappliqué que si sa valeur change dans Render : c'est
+le moyen de secours en cas d'oubli du mot de passe.

@@ -1,7 +1,6 @@
 import { SearchX, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { SiWhatsapp } from "react-icons/si";
-import { whatsappLink } from "@/lib/launch";
+import { WhatsappButton } from "@/components/WhatsappButton";
 
 /** Vrai si la recherche porte au moins un critère (hors pagination). */
 export function hasSearchFilters(params: URLSearchParams): boolean {
@@ -9,7 +8,6 @@ export function hasSearchFilters(params: URLSearchParams): boolean {
 }
 
 export function NoResults({ hasFilters }: { hasFilters: boolean }) {
-  const whatsapp = whatsappLink("Bonjour ImmoAfrica, prévenez-moi quand une annonce correspond à ma recherche. Je cherche : ");
 
   if (!hasFilters) {
     return (
@@ -20,12 +18,7 @@ export function NoResults({ hasFilters }: { hasFilters: boolean }) {
         <h2 className="title-section">Les premières annonces arrivent</h2>
         <p className="text-ink-soft">Dites-nous ce que vous cherchez : nous vous prévenons dès qu’un bien correspond.</p>
         <div className="flex flex-wrap gap-3">
-          {whatsapp && (
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp">
-              <SiWhatsapp aria-hidden="true" size={18} />
-              Être prévenu
-            </a>
-          )}
+          <WhatsappButton message={"Bonjour ImmoAfrica, prévenez-moi quand une annonce correspond à ma recherche. Je cherche : "} label="Être prévenu" />
           <Link href="/proposer-un-bien" className="btn btn-secondary">
             Proposer mon bien
           </Link>
@@ -45,12 +38,7 @@ export function NoResults({ hasFilters }: { hasFilters: boolean }) {
         <Link href="/recherche" className="btn btn-secondary">
           Effacer les filtres
         </Link>
-        {whatsapp && (
-          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp">
-            <SiWhatsapp aria-hidden="true" size={18} />
-            Être prévenu
-          </a>
-        )}
+        <WhatsappButton message={"Bonjour ImmoAfrica, prévenez-moi quand une annonce correspond à ma recherche. Je cherche : "} label="Être prévenu" />
       </div>
     </div>
   );

@@ -18,7 +18,7 @@ export interface SessionUser {
 export const PUBLISHER_ROLES: readonly UserRole[] = ["owner", "agent", "admin"];
 
 export function homeForRole(role: UserRole | null): string {
-  if (role === "admin") return "/admin/contacts";
+  if (role === "admin") return "/admin";
   if (role === "owner" || role === "agent") return "/mes-annonces";
   return "/recherche";
 }

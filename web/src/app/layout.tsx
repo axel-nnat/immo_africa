@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter, IBM_Plex_Mono } from "next/font/google";
 import { OfflineStatus } from "@/components/OfflineStatus";
+import { Analytics } from "@/components/layout/Analytics";
 import { SessionProvider } from "@/components/layout/SessionProvider";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteSettingsProvider } from "@/components/layout/SiteSettingsProvider";
 import { PUBLIC_API_BASE_URL } from "@/lib/api";
 import { pageMetadata, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { getSiteSettings } from "@/lib/siteSettings.server";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -37,7 +40,8 @@ export const viewport = {
   themeColor: "#f7f4ed",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const settings = await getSiteSettings();
   return (
     <html
       lang="fr"
@@ -45,10 +49,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-full flex flex-col bg-page font-sans text-ink">
         <SessionProvider>
-          <OfflineStatus />
-          <SiteHeader />
-          {children}
-          <SiteFooter />
+          <SiteSettingsProvider value={settings}>
+            <OfflineStatus />
+            <Analytics />
+            <SiteHeader />
+            {children}
+            <SiteFooter settings={settings} />
+          </SiteSettingsProvider>
         </SessionProvider>
       </body>
     </html>
