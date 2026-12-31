@@ -121,10 +121,40 @@ return [
                 ],
                 'searchableAttributes' => [
                     'title',
-                    'description',
-                    'city',
-                    'neighborhood',
                     'landmark',
+                    'neighborhood',
+                    'city',
+                    'property_label',
+                    'amenities',
+                    'description',
+                ],
+                // Recherche plus souple : majuscules et accents sont déjà
+                // ignorés par Meilisearch ; on ignore aussi les mots de
+                // liaison (« carrefour Kotto » trouve « Kotto ») et on
+                // tolère une faute dès 4 lettres (« Koto » trouve « Kotto »).
+                'stopWords' => [
+                    'a', 'à', 'au', 'aux', 'de', 'du', 'des', 'd', 'l', 'la', 'le', 'les', 'en', 'et', 'un', 'une',
+                    'pres', 'près', 'vers', 'face', 'cote', 'côté', 'derriere', 'derrière', 'devant', 'chez',
+                    'carrefour', 'rue', 'quartier', 'avenue', 'boulevard', 'entree', 'entrée', 'ancien', 'nouveau',
+                ],
+                'synonyms' => [
+                    'appart' => ['appartement'],
+                    'appt' => ['appartement'],
+                    'appartement' => ['appart', 'appt'],
+                    'chambre' => ['studio', 'piece'],
+                    'magasin' => ['boutique', 'commerce'],
+                    'boutique' => ['magasin', 'commerce'],
+                    'commerce' => ['boutique', 'magasin'],
+                    'local' => ['boutique', 'bureau', 'commerce'],
+                    'salle' => ['salle des fetes', 'evenement'],
+                    'clim' => ['climatisation'],
+                    'climatisation' => ['clim'],
+                    'parking' => ['garage'],
+                    'meuble' => ['meublee'],
+                    'meublee' => ['meuble'],
+                ],
+                'typoTolerance' => [
+                    'minWordSizeForTypos' => ['oneTypo' => 4, 'twoTypos' => 8],
                 ],
                 'rankingRules' => [
                     'words',

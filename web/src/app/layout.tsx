@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Inter, IBM_Plex_Mono } from "next/font/google";
 import { OfflineStatus } from "@/components/OfflineStatus";
 import { Analytics } from "@/components/layout/Analytics";
+import { BackToTop } from "@/components/layout/BackToTop";
 import { SessionProvider } from "@/components/layout/SessionProvider";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -55,6 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <SiteHeader />
             {children}
             <SiteFooter settings={settings} />
+            <BackToTop />
           </SiteSettingsProvider>
         </SessionProvider>
       </body>

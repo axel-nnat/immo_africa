@@ -21,6 +21,7 @@ import { StepList } from "@/components/StepList";
 import { useSession } from "@/components/layout/SessionProvider";
 import { LAUNCH_MODE } from "@/lib/launch";
 import { LocationPicker } from "./LocationPicker";
+import { LocationSearch } from "./LocationSearch";
 
 const STEPS = ["Le bien", "L’emplacement", "Le prix", "Les photos", "Relecture"];
 const PERIODS = [
@@ -293,10 +294,15 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
             </label>
             <div className="flex flex-col gap-2">
               <strong className="text-[15px]">Position sur la carte</strong>
+              <LocationSearch
+                city={fields.city}
+                suggestion={[fields.landmark, fields.neighborhood].filter((part) => part.trim()).join(", ")}
+                onPick={({ lat, lng }) => set({ position: { lat, lng } })}
+              />
               <LocationPicker value={fields.position} center={cityCenter} onChange={(position) => set({ position })} />
               <span className="hint">
-                {fields.position ? "Position enregistrée. " : ""}Touchez la carte pour placer le point. Les visiteurs voient une
-                position approximative.
+                {fields.position ? "Position enregistrée. " : ""}Cherchez le lieu ci-dessus, ou touchez la carte pour placer le point. Les
+                visiteurs voient une position approximative.
               </span>
               <button type="button" className="btn btn-secondary self-start" onClick={locateMe}>
                 Je suis sur place, utiliser ma position

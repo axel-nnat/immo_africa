@@ -68,6 +68,23 @@ class ListingController extends Controller
         );
     }
 
+    /**
+     * Supprime une annonce : elle quitte tout de suite la recherche et sa
+     * page n'existe plus. Suppression douce : les réservations, dossiers et
+     * paiements qui la citent restent lisibles dans l'historique.
+     */
+    public function destroy(Request $request, Listing $listing): JsonResponse
+    {
+        if (! $request->user()?->can('delete', $listing)) {
+            return ApiResponse::error('Action non autorisée.', status: 403);
+        }
+
+        $listing->unsearchable();
+        $listing->delete();
+
+        return ApiResponse::success(message: 'Annonce supprimée.');
+    }
+
     public function submit(Request $request, Listing $listing): JsonResponse
     {
         if (! $request->user()?->can('submit', $listing)) {

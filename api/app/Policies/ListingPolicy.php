@@ -48,6 +48,16 @@ class ListingPolicy
         return $user->id === $listing->owner_id;
     }
 
+    /**
+     * Suppression : le propriétaire de l'annonce, ou l'équipe pendant la
+     * phase de lancement (elle publie pour le compte des propriétaires).
+     */
+    public function delete(User $user, Listing $listing): bool
+    {
+        return $user->id === $listing->owner_id
+            || ($user->role === 'admin' && (bool) config('immoafrica.launch_mode'));
+    }
+
     public function submit(User $user, Listing $listing): bool
     {
         return $user->id === $listing->owner_id;

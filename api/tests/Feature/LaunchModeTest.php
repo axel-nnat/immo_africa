@@ -243,3 +243,25 @@ it("ignore l'en-tête du relais tant qu'aucune clé n'est configurée", function
     $this->getJson('/api/v1/_test-ip', ['X-Immo-Client-IP' => '41.202.207.10', 'X-Immo-Proxy-Key' => ''])
         ->assertJsonPath('ip', '127.0.0.1');
 });
+
+it('permet de supprimer une annonce publiée : elle disparaît du site', function () {
+    $admin = launchAdmin();
+    $listing = Listing::factory()->create(['owner_id' => $admin->id, 'status' => ListingStatus::Published]);
+    Sanctum::actingAs($admin);
+
+    $this->deleteJson("/api/v1/listings/{$listing->id}")->assertOk();
+
+    expect(Listing::find($listing->id))->toBeNull();
+    $this->getJson("/api/v1/listings/{$listing->id}")->assertNotFound();
+});
+
+it("laisse un autre membre de l'équipe supprimer l'annonce, mais pas un propriétaire étranger", function () {
+    $owner = User::factory()->create(['role' => 'owner']);
+    $listing = Listing::factory()->create(['owner_id' => $owner->id, 'status' => ListingStatus::Published]);
+
+    Sanctum::actingAs(User::factory()->create(['role' => 'owner']));
+    $this->deleteJson("/api/v1/listings/{$listing->id}")->assertForbidden();
+
+    Sanctum::actingAs(launchAdmin());
+    $this->deleteJson("/api/v1/listings/{$listing->id}")->assertOk();
+});

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ListingStatus;
 use App\Enums\PricePeriod;
+use App\Enums\PropertyType;
 use App\Enums\UsageClass;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -144,6 +145,8 @@ class Listing extends Model
             'id' => $this->id,
             'usage_class' => $this->usage_class?->value,
             'property_type' => $this->property_type,
+            // Libellé en français, pour qu'on trouve « appartement » ou « boutique » en texte libre.
+            'property_label' => PropertyType::tryFrom((string) $this->property_type)?->label(),
             'price_period' => $this->price_period?->value,
             'title' => $this->title,
             'description' => $this->description,

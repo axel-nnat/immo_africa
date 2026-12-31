@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, ChoiceChip, Notice } from "@/components/primitives";
@@ -40,6 +41,7 @@ function OwnerCard({ listing }: { listing: OwnerListing }) {
   const place = [listing.neighborhood, listing.city].filter(Boolean).join(", ");
   const { busy, error, run } = useServerAction();
   const toFix = state === "correction" || state === "rejected";
+  const [confirming, setConfirming] = useState(false);
 
   return (
     <li className="card flex flex-col gap-4 p-6">
@@ -86,7 +88,34 @@ function OwnerCard({ listing }: { listing: OwnerListing }) {
             {EDIT_LABELS[state]}
           </Link>
         )}
+        {!confirming && (
+          <button type="button" className="btn btn-secondary sm:ml-auto" disabled={busy} onClick={() => setConfirming(true)}>
+            <Trash2 aria-hidden="true" size={17} />
+            Supprimer
+          </button>
+        )}
       </div>
+      {confirming && (
+        <div role="alertdialog" aria-label="Confirmer la suppression" className="flex flex-col gap-3 rounded-[12px] bg-terracotta-tint p-4">
+          <p className="font-medium text-terracotta-ink">
+            Supprimer « {listing.title} » ? L’annonce disparaîtra du site et ne pourra pas être récupérée.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={busy}
+              onClick={() => void run(() => apiRequest(`/listings/${listing.id}`, "DELETE"))}
+            >
+              <Trash2 aria-hidden="true" size={17} />
+              {busy ? "Suppression…" : "Oui, supprimer"}
+            </button>
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setConfirming(false)}>
+              Annuler
+            </button>
+          </div>
+        </div>
+      )}
     </li>
   );
 }

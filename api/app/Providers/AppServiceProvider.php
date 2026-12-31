@@ -150,6 +150,14 @@ class AppServiceProvider extends ServiceProvider
 
         // Formulaire public « Être rappelé » : assez large pour un vrai
         // visiteur, trop étroit pour remplir la base de fausses demandes.
+        // Nominatim demande au plus une requête par seconde : on reste bien en dessous.
+        RateLimiter::for('geocode', function (Request $request) {
+            return [
+                Limit::perMinute(20)->by('geocode-user:'.($request->user()->id ?? $request->ip())),
+                Limit::perMinute(40)->by('geocode-all'),
+            ];
+        });
+
         RateLimiter::for('track', function (Request $request) {
             return Limit::perMinute(120)->by('track-ip:'.$request->ip());
         });

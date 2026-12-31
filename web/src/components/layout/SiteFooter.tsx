@@ -1,4 +1,4 @@
-import { ArrowUp, LockKeyhole, Mail, MapPin, Phone } from "lucide-react";
+import { LockKeyhole, Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 import { SiFacebook, SiInstagram, SiTiktok, SiWhatsapp } from "react-icons/si";
 import { Logo } from "@/components/brand/Logo";
@@ -165,22 +165,10 @@ export function SiteFooter({ settings = defaultSiteSettings() }: { settings?: Si
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-[1160px] flex-col gap-3 px-4 py-5 text-sm text-white/60 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>© {year} ImmoAfrica. Tous droits réservés.</p>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <span>
-              Photos :{" "}
-              <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:text-white hover:underline">
-                Unsplash
-              </a>
-            </span>
-            <Link href="/admin/connexion" rel="nofollow" className="inline-flex items-center gap-1.5 hover:text-white">
-              <LockKeyhole aria-hidden="true" size={14} />
-              Espace équipe
-            </Link>
-            <a href="#" className="inline-flex items-center gap-1.5 hover:text-white">
-              <ArrowUp aria-hidden="true" size={15} />
-              Haut de page
-            </a>
-          </div>
+          <Link href="/admin/connexion" rel="nofollow" className="inline-flex w-fit items-center gap-1.5 hover:text-white">
+            <LockKeyhole aria-hidden="true" size={14} />
+            Espace équipe
+          </Link>
         </div>
       </div>
     </footer>

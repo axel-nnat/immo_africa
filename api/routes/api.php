@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\ContactRequestController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\DocumentController;
+use App\Http\Controllers\Api\V1\GeocodeController;
 use App\Http\Controllers\Api\V1\LeaseController;
 use App\Http\Controllers\Api\V1\LeaseTerminationController;
 use App\Http\Controllers\Api\V1\ListingController;
@@ -143,6 +144,8 @@ Route::prefix('v1')->group(function () {
         Route::delete('/listings/{listing}/photos/{photoId}', [ListingMediaController::class, 'destroyPhoto'])->whereUuid('photoId');
         Route::post('/listings/{listing}/video', [ListingMediaController::class, 'storeVideo']);
         Route::put('/listings/{listing}', [ListingController::class, 'update']);
+        Route::delete('/listings/{listing}', [ListingController::class, 'destroy']);
+        Route::get('/geocode', [GeocodeController::class, 'search'])->middleware('throttle:geocode');
         Route::post('/listings/{listing}/submit', [ListingController::class, 'submit']);
         Route::post('/listings/{listing}/inspection', [ListingInspectionController::class, 'store']);
         Route::post('/listings/{listing}/boost', [BoostOrderController::class, 'store']);

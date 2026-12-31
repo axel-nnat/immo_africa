@@ -35,3 +35,23 @@ describe("barre de contact mobile", () => {
     expect(container.innerHTML).toBe("");
   });
 });
+
+describe("carrousel 3D", () => {
+  it("place les photos voisines de chaque côté, en tournant", async () => {
+    const { circularOffset, coverflowStyle } = await import("./PhotoGallery");
+    expect(circularOffset(0, 0, 5)).toBe(0);
+    expect(circularOffset(1, 0, 5)).toBe(1);
+    expect(circularOffset(4, 0, 5)).toBe(-1);
+    expect(coverflowStyle(0).transform).toContain("rotateY(0deg)");
+    expect(coverflowStyle(1).transform).toContain("rotateY(-42deg)");
+    expect(coverflowStyle(-1).transform).toContain("rotateY(42deg)");
+    expect(coverflowStyle(3).opacity).toBe(0);
+  });
+
+  it("change de photo avec les flèches du clavier", () => {
+    render(<PhotoGallery urls={URLS} title="Studio" />);
+    const stage = screen.getByRole("group", { name: /Studio : photo 1 sur 3/ });
+    fireEvent.keyDown(stage, { key: "ArrowRight" });
+    expect(screen.getAllByText("2 / 3").length).toBeGreaterThan(0);
+  });
+});
