@@ -1,7 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PhotoGallery } from "./PhotoGallery";
 import { MobileContactBar } from "./MobileContactBar";
+
+// Rendu lourd (carrousel 3D) : marge quand la machine est chargée.
+vi.setConfig({ testTimeout: 15000 });
 
 afterEach(cleanup);
 

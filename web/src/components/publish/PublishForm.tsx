@@ -45,6 +45,7 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [done, setDone] = useState<"submitted" | "published" | "draft" | null>(null);
+  const [savedId, setSavedId] = useState<number | null>(null);
   const { user } = useSession();
   const teamListing = LAUNCH_MODE && user?.role === "admin";
   // Créée une seule fois : si l'envoi d'une photo échoue, un nouvel essai reprend la même annonce.
@@ -142,6 +143,7 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
         const result = await apiRequest<{ status?: string }>(`${base}/submit`, "POST");
         published = result?.status === "published";
       }
+      setSavedId(listingId.current);
       setDone(!submit ? "draft" : published || teamListing ? "published" : "submitted");
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 403 && listingId.current === null) {
@@ -167,9 +169,16 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
               ? "Elle apparaîtra dans les résultats dès que l’équipe l’aura approuvée. S’il manque quelque chose, vous verrez quoi corriger dans « Mes annonces »."
               : "Vous pouvez la reprendre à tout moment depuis « Mes annonces »."}
         </p>
-        <Link href="/mes-annonces" className="btn btn-primary self-start">
-          Voir mes annonces
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/mes-annonces" className="btn btn-primary">
+            Voir mes annonces
+          </Link>
+          {savedId !== null && (
+            <Link href={`/mes-annonces/${savedId}/visite-360`} className="btn btn-secondary">
+              Ajouter une visite 360°
+            </Link>
+          )}
+        </div>
       </section>
     );
   }

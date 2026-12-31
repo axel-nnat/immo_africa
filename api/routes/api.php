@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\LeaseTerminationController;
 use App\Http\Controllers\Api\V1\ListingController;
 use App\Http\Controllers\Api\V1\ListingInspectionController;
 use App\Http\Controllers\Api\V1\ListingMediaController;
+use App\Http\Controllers\Api\V1\ListingPanoramaController;
 use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\RentPaymentController;
@@ -143,6 +144,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/listings/{listing}/photos', [ListingMediaController::class, 'storePhotos']);
         Route::delete('/listings/{listing}/photos/{photoId}', [ListingMediaController::class, 'destroyPhoto'])->whereUuid('photoId');
         Route::post('/listings/{listing}/video', [ListingMediaController::class, 'storeVideo']);
+        Route::post('/listings/{listing}/panoramas', [ListingPanoramaController::class, 'store']);
+        Route::put('/listings/{listing}/panoramas', [ListingPanoramaController::class, 'update']);
+        Route::delete('/listings/{listing}/panoramas/{panoramaId}', [ListingPanoramaController::class, 'destroy'])->whereUuid('panoramaId');
         Route::put('/listings/{listing}', [ListingController::class, 'update']);
         Route::delete('/listings/{listing}', [ListingController::class, 'destroy']);
         Route::get('/geocode', [GeocodeController::class, 'search'])->middleware('throttle:geocode');

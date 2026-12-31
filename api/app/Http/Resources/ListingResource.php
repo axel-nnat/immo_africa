@@ -47,6 +47,8 @@ class ListingResource extends JsonResource
 
             'amenities' => $this->amenities ?? [],
             'photo_urls' => $this->photo_urls ?? [],
+            // Visite virtuelle 360° (une photo panoramique par pièce).
+            'panoramas' => $this->panoramas ?? [],
 
             // Caches recalculés par des services dédiés (Lot 2C / 2D) —
             // null tant que ces lots ne sont pas branchés.

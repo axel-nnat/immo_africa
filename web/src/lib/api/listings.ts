@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/lib/api";
 import { addDays, CALENDAR_MONTHS, todayInDouala, type BlockedRange } from "@/lib/booking";
+import { mapPanoramas, type Panorama } from "@/lib/panoramas";
 
 export type ListingApiErrorKind = "not_found" | "unavailable";
 
@@ -36,6 +37,8 @@ export interface ListingDetail {
   lng: number | null;
   amenities: string[];
   photo_urls: string[];
+  /** Visite virtuelle 360°, si l'équipe l'a préparée. */
+  panoramas?: Panorama[];
   indice_immoafrica: number | null;
   published_at: string | null;
   owner_id?: number | null;
@@ -128,6 +131,7 @@ export function mapApiListing(value: unknown): ListingDetail {
       ? value.amenities.filter((item): item is string => typeof item === "string")
       : [],
     photo_urls: mapApiPhotoUrls(value.photo_urls),
+    panoramas: mapPanoramas(value.panoramas),
     indice_immoafrica: nullableNumber(value.indice_immoafrica),
     published_at: nullableString(value.published_at),
     owner_id: nullableNumber(value.owner_id),

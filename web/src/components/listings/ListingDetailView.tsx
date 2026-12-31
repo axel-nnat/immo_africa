@@ -14,6 +14,7 @@ import { LaunchContact } from "./LaunchContact";
 import { MobileContactBar } from "./MobileContactBar";
 import { LAUNCH_MODE } from "@/lib/launch";
 import { PhotoGallery } from "./PhotoGallery";
+import { VirtualTour } from "@/components/tour/VirtualTour";
 import { ScoreBars } from "./ScoreBars";
 
 function OutlineCheck() {
@@ -131,6 +132,7 @@ export function ListingDetailView({
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,2.2fr)_minmax(300px,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <PhotoGallery urls={detail.photo_urls} title={title} />
+          {detail.panoramas && detail.panoramas.length > 0 && <VirtualTour panoramas={detail.panoramas} title={title} />}
 
           <header className="flex flex-col gap-2.5">
             <div className="flex flex-wrap gap-1.5">

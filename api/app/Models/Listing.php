@@ -17,6 +17,7 @@ use Laravel\Scout\Searchable;
 /**
  * @property int $owner_id
  * @property int $price
+ * @property array<int, array<string, mixed>>|null $panoramas
  * @property-read User $owner
  * @property Carbon|null $moderation_submitted_at
  * @property Carbon|null $moderation_decided_at
@@ -47,6 +48,7 @@ class Listing extends Model
 
         'amenities' => 'array',
         'photo_urls' => 'array',
+        'panoramas' => 'array',
 
         'lat' => 'decimal:7',
         'lng' => 'decimal:7',

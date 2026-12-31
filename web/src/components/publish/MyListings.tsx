@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Rotate3d, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, ChoiceChip, Notice } from "@/components/primitives";
@@ -81,6 +81,12 @@ function OwnerCard({ listing }: { listing: OwnerListing }) {
         {state === "published" && (
           <Link href={`/annonce/${listing.id}`} className="btn btn-secondary">
             Voir l’annonce
+          </Link>
+        )}
+        {state !== "archived" && (
+          <Link href={`/mes-annonces/${listing.id}/visite-360`} className="btn btn-secondary">
+            <Rotate3d aria-hidden="true" size={17} />
+            Visite 360°{listing.panoramas && listing.panoramas.length > 0 ? ` (${listing.panoramas.length})` : ""}
           </Link>
         )}
         {EDIT_LABELS[state] && (

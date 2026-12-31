@@ -170,3 +170,37 @@
     animation: none;
   }
 }
+
+/* Visite 360° : passages placés dans l'éditeur. */
+.tour-passage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(15, 61, 48, 0.88);
+  border: 2px solid #fff;
+  color: #fff;
+  font: 600 14px/1.2 var(--font-sans);
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+/* Affiche de la visite 360° : la photo panoramique défile doucement. */
+@keyframes tour-pan {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.tour-pan {
+  animation: tour-pan 40s linear infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-pan {
+    animation: none;
+  }
+}
