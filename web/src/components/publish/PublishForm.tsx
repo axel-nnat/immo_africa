@@ -1,11 +1,12 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, apiRequest } from "@/lib/api/client";
 import { mapOwnerListing, type OwnerListing, type OwnerPhoto } from "@/lib/api/ownerListings";
 import { formatFcfa, formatPricePeriodSuffix } from "@/lib/format";
-import { AMENITIES, capitalize, CITIES, PROPERTY_TYPE_LABELS, PROPERTY_TYPES, USAGE_OPTIONS } from "@/lib/listingOptions";
+import { capitalize, CITIES, PROPERTY_TYPE_LABELS, PROPERTY_TYPES, USAGE_OPTIONS } from "@/lib/listingOptions";
 import {
   initialFields,
   MAX_PHOTOS,
@@ -22,8 +23,14 @@ import { useSession } from "@/components/layout/SessionProvider";
 import { LAUNCH_MODE } from "@/lib/launch";
 import { LocationPicker } from "./LocationPicker";
 import { LocationSearch } from "./LocationSearch";
+import { RoomFields, ServiceFields } from "./DetailFields";
+import { OwnerContactPicker } from "./OwnerContactPicker";
+import { plural } from "@/lib/details";
+import type { Panorama } from "@/lib/panoramas";
+import { PanoramaManager } from "@/components/tour/PanoramaManager";
 
-const STEPS = ["Le bien", "L’emplacement", "Le prix", "Les photos", "Relecture"];
+const STEPS = ["Le bien", "L’emplacement", "Le prix", "Les photos", "Visite 360°", "Relecture"];
+const TOUR_STEP = 5;
 const PERIODS = [
   { value: "month", label: "par mois" },
   { value: "day", label: "par jour" },
@@ -41,11 +48,16 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
   const [fields, setFields] = useState(() => initialFields(listing));
   const [savedPhotos, setSavedPhotos] = useState<OwnerPhoto[]>(listing?.photos ?? []);
   const [removedIds, setRemovedIds] = useState<string[]>([]);
+  // Ordre des photos déjà en ligne modifié : envoyé à l'enregistrement.
+  const [savedOrderChanged, setSavedOrderChanged] = useState(false);
   const [newPhotos, setNewPhotos] = useState<NewPhoto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [done, setDone] = useState<"submitted" | "published" | "draft" | null>(null);
   const [savedId, setSavedId] = useState<number | null>(null);
+  const [panoramas, setPanoramas] = useState<Panorama[]>(listing?.panoramas ?? []);
+  // Numéro de l'annonce enregistrée, pour l'étape 360° (un ref ne peut pas être lu pendant l'affichage).
+  const [draftId, setDraftId] = useState<number | null>(listing?.id ?? null);
   const { user } = useSession();
   const teamListing = LAUNCH_MODE && user?.role === "admin";
   // Créée une seule fois : si l'envoi d'une photo échoue, un nouvel essai reprend la même annonce.
@@ -81,6 +93,11 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
         }
       }
     }
+    // La visite 360° se rattache à une annonce enregistrée : on enregistre d'abord le brouillon.
+    if (target === TOUR_STEP) {
+      void openTourStep();
+      return;
+    }
     setError(null);
     setStep(target);
     topRef.current?.scrollIntoView?.({ block: "start" });
@@ -106,51 +123,93 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
     );
   }
 
+  /**
+   * Enregistre l'annonce (brouillon ou mise à jour) et ses photos, et renvoie
+   * son numéro. Utilisé avant la visite 360° (qui se rattache à une annonce
+   * existante) et à l'envoi final.
+   */
+  async function persist(): Promise<number> {
+    const payload = toPayload(fields);
+    if (listingId.current === null) {
+      listingId.current = mapOwnerListing(await apiRequest("/listings", "POST", payload)).id;
+    } else {
+      await apiRequest(`/listings/${listingId.current}`, "PUT", payload);
+    }
+    const base = `/listings/${listingId.current}`;
+
+    for (const id of removedIds) {
+      await apiRequest(`${base}/photos/${id}`, "DELETE").catch((cause: unknown) => {
+        // Déjà retirée lors d'un essai précédent.
+        if (!(cause instanceof ApiError && cause.status === 404)) throw cause;
+      });
+    }
+    setRemovedIds([]);
+
+    // Une photo à la fois : supporte les connexions lentes et reprend où l'envoi s'est arrêté.
+    const orderedIds = savedPhotos.map((photo) => photo.id);
+    for (const [index, photo] of newPhotos.entries()) {
+      setProgress(`Envoi de la photo ${index + 1} sur ${newPhotos.length}…`);
+      const form = new FormData();
+      form.append("photos[]", photo.file);
+      const updated = mapOwnerListing(await apiRequest(`${base}/photos`, "POST", form));
+      const uploaded = updated.photos.at(-1);
+      if (uploaded) {
+        orderedIds.push(uploaded.id);
+        setSavedPhotos((current) => [...current, { ...uploaded, url: photo.url }]);
+      }
+      setNewPhotos((current) => current.filter((item) => item.key !== photo.key));
+    }
+
+    if (savedOrderChanged && orderedIds.length > 1) {
+      setProgress("Enregistrement de l’ordre des photos…");
+      await apiRequest(`${base}/photos/order`, "PUT", { ids: orderedIds });
+      setSavedOrderChanged(false);
+    }
+    const id = listingId.current;
+    if (id === null) throw new Error("L’enregistrement a échoué. Réessayez.");
+    return id;
+  }
+
+  function failed(cause: unknown) {
+    if (cause instanceof ApiError && cause.status === 403 && listingId.current === null) {
+      setError("Vous avez déjà 2 annonces en cours, le maximum d’un compte propriétaire. Modifiez l’une d’elles depuis « Mes annonces ».");
+    } else {
+      setError(cause instanceof Error ? cause.message : "L’enregistrement a échoué. Réessayez.");
+    }
+  }
+
+  /** Passage à l'étape 360° : l'annonce est d'abord enregistrée en brouillon. */
+  async function openTourStep() {
+    setError(null);
+    setProgress("Enregistrement du brouillon…");
+    try {
+      setDraftId(await persist());
+      setError(null);
+      setStep(TOUR_STEP);
+      topRef.current?.scrollIntoView?.({ block: "start" });
+    } catch (cause) {
+      failed(cause);
+    } finally {
+      setProgress(null);
+    }
+  }
+
   async function save(submit: boolean) {
     setError(null);
     setProgress("Enregistrement de l’annonce…");
     try {
-      const payload = toPayload(fields);
-      if (listingId.current === null) {
-        listingId.current = mapOwnerListing(await apiRequest("/listings", "POST", payload)).id;
-      } else {
-        await apiRequest(`/listings/${listingId.current}`, "PUT", payload);
-      }
-      const base = `/listings/${listingId.current}`;
-
-      for (const id of removedIds) {
-        await apiRequest(`${base}/photos/${id}`, "DELETE").catch((cause: unknown) => {
-          // Déjà retirée lors d'un essai précédent.
-          if (!(cause instanceof ApiError && cause.status === 404)) throw cause;
-        });
-      }
-      setRemovedIds([]);
-
-      // Une photo à la fois : supporte les connexions lentes et reprend où l'envoi s'est arrêté.
-      for (const [index, photo] of newPhotos.entries()) {
-        setProgress(`Envoi de la photo ${index + 1} sur ${newPhotos.length}…`);
-        const form = new FormData();
-        form.append("photos[]", photo.file);
-        const updated = mapOwnerListing(await apiRequest(`${base}/photos`, "POST", form));
-        const uploaded = updated.photos.at(-1);
-        if (uploaded) setSavedPhotos((current) => [...current, { ...uploaded, url: photo.url }]);
-        setNewPhotos((current) => current.filter((item) => item.key !== photo.key));
-      }
-
+      const id = await persist();
+      const base = `/listings/${id}`;
       let published = false;
       if (submit && needsSubmit) {
         setProgress(teamListing ? "Mise en ligne…" : "Envoi pour vérification…");
         const result = await apiRequest<{ status?: string }>(`${base}/submit`, "POST");
         published = result?.status === "published";
       }
-      setSavedId(listingId.current);
+      setSavedId(id);
       setDone(!submit ? "draft" : published || teamListing ? "published" : "submitted");
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 403 && listingId.current === null) {
-        setError("Vous avez déjà 2 annonces en cours, le maximum d’un compte propriétaire. Modifiez l’une d’elles depuis « Mes annonces ».");
-      } else {
-        setError(cause instanceof Error ? cause.message : "L’enregistrement a échoué. Réessayez.");
-      }
+      failed(cause);
     } finally {
       setProgress(null);
     }
@@ -217,6 +276,11 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
                 ))}
               </div>
             </div>
+            <RoomFields
+              details={fields.details}
+              withRooms={fields.type !== "shop" && fields.type !== "warehouse" && fields.type !== "land" && fields.type !== "event_hall"}
+              onChange={(details) => set({ details })}
+            />
             <label className="field">
               Titre de l’annonce
               <input
@@ -246,25 +310,8 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
                 onChange={(event) => set({ description: event.target.value })}
               />
             </label>
-            <div className="flex flex-col gap-2">
-              <strong className="text-[15px]">Équipements</strong>
-              <div role="group" aria-label="Équipements" className="flex flex-wrap gap-2">
-                {[...new Set([...AMENITIES, ...fields.amenities])].map((amenity) => {
-                  const active = fields.amenities.includes(amenity);
-                  return (
-                    <ChoiceChip
-                      key={amenity}
-                      active={active}
-                      onClick={() =>
-                        set({ amenities: active ? fields.amenities.filter((item) => item !== amenity) : [...fields.amenities, amenity] })
-                      }
-                    >
-                      {capitalize(amenity)}
-                    </ChoiceChip>
-                  );
-                })}
-              </div>
-            </div>
+            <ServiceFields details={fields.details} amenities={fields.amenities} onChange={(changes) => set(changes)} />
+            {teamListing && <OwnerContactPicker value={fields.ownerContactId} onChange={(ownerContactId) => set({ ownerContactId })} />}
           </>
         )}
 
@@ -352,6 +399,33 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
                 </label>
               ))}
             </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+              {fields.period === "month" && (
+                <label className="field">
+                  Avance demandée
+                  <select
+                    className="control"
+                    value={fields.details.advance_months ?? ""}
+                    onChange={(event) =>
+                      set({ details: { ...fields.details, advance_months: event.target.value === "" ? undefined : Number(event.target.value) } })
+                    }
+                  >
+                    <option value="">Non précisée</option>
+                    {[1, 2, 3, 4, 5, 6, 8, 10, 12].map((months) => (
+                      <option key={months} value={months}>
+                        {months} mois de loyer
+                      </option>
+                    ))}
+                  </select>
+                  <span className="hint">Affichée clairement : c’est la première question des locataires.</span>
+                </label>
+              )}
+              <label className="field">
+                Disponible à partir du
+                <input className="control" type="date" value={fields.availableFrom} onChange={(event) => set({ availableFrom: event.target.value })} />
+                <span className="hint">Laissez vide si le bien est libre maintenant.</span>
+              </label>
+            </div>
             <Notice tone="neutral">Les visiteurs verront : {priceLabel}</Notice>
           </>
         )}
@@ -360,7 +434,8 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
           <>
             <h2 className="title-section">Ajoutez vos photos</h2>
             <p className="text-ink-soft">
-              Trois photos au minimum aident les visiteurs et accélèrent la vérification. La première sert de couverture.
+              Trois photos au minimum aident les visiteurs et accélèrent la vérification. La première sert de couverture : changez l’ordre
+              avec les flèches.
             </p>
             {photoCount > 0 && (
               <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
@@ -370,6 +445,11 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
                     url={photo.url}
                     label={photo.failed ? "Photo illisible, à remplacer" : photo.url ? null : "En préparation"}
                     index={index}
+                    onMove={(step) => {
+                      setSavedPhotos((current) => move(current, index, step));
+                      setSavedOrderChanged(true);
+                    }}
+                    canMove={[index > 0, index < savedPhotos.length - 1]}
                     onRemove={() => {
                       setRemovedIds((current) => [...current, photo.id]);
                       setSavedPhotos((current) => current.filter((item) => item.id !== photo.id));
@@ -382,6 +462,8 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
                     url={photo.url}
                     label={null}
                     index={savedPhotos.length + index}
+                    onMove={(step) => setNewPhotos((current) => move(current, index, step))}
+                    canMove={[index > 0, index < newPhotos.length - 1]}
                     onRemove={() => setNewPhotos((current) => current.filter((item) => item.key !== photo.key))}
                   />
                 ))}
@@ -404,7 +486,21 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
           </>
         )}
 
-        {step === 5 && (
+        {step === TOUR_STEP && draftId !== null && (
+          <>
+            <div className="flex flex-col gap-2">
+              <h2 className="title-section">Visite 360° (facultatif)</h2>
+              <p className="text-ink-soft">
+                Une photo 360° par pièce : les visiteurs entrent dans le bien depuis leur téléphone, comme s’ils y étaient. C’est ce
+                qui fait la différence avec les autres sites. Vous pouvez aussi passer cette étape et l’ajouter plus tard depuis
+                « Annonces ».
+              </p>
+            </div>
+            <PanoramaManager listingId={draftId} initial={panoramas} embedded onChange={setPanoramas} />
+          </>
+        )}
+
+        {step === 6 && (
           <>
             <h2 className="title-section">Relisez avant d’envoyer</h2>
             <dl className="grid gap-4 sm:grid-cols-2">
@@ -413,8 +509,19 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
                 ["Type de bien", PROPERTY_TYPE_LABELS[fields.type]],
                 ["Emplacement", [fields.landmark, fields.neighborhood, fields.city].filter((part) => part.trim()).join(", ")],
                 ["Prix", priceLabel],
+                [
+                  "Pièces",
+                  [
+                    fields.details.bedrooms !== undefined && plural(fields.details.bedrooms, "chambre"),
+                    fields.details.bathrooms !== undefined && plural(fields.details.bathrooms, "douche"),
+                    fields.details.furnished !== undefined && (fields.details.furnished ? "meublé" : "non meublé"),
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || "Non précisé",
+                ],
                 ["Équipements", fields.amenities.map(capitalize).join(", ") || "Aucun"],
                 ["Photos", String(photoCount)],
+                ["Visite 360°", panoramas.length > 0 ? plural(panoramas.length, "pièce") : "Aucune (facultatif)"],
               ].map(([term, value]) => (
                 <div key={term}>
                   <dt className="text-[15px] text-ink-soft">{term}</dt>
@@ -462,16 +569,29 @@ export function PublishForm({ listing }: { listing: OwnerListing | null }) {
   );
 }
 
+/** Déplace un élément d'une case vers la gauche (-1) ou la droite (+1). */
+function move<T>(items: T[], index: number, step: -1 | 1): T[] {
+  const target = index + step;
+  if (target < 0 || target >= items.length) return items;
+  const next = [...items];
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+}
+
 function PhotoTile({
   url,
   label,
   index,
   onRemove,
+  onMove,
+  canMove,
 }: {
   url: string | null;
   label: string | null;
   index: number;
   onRemove: () => void;
+  onMove: (step: -1 | 1) => void;
+  canMove: [boolean, boolean];
 }) {
   return (
     <li className="flex flex-col gap-1.5">
@@ -484,9 +604,29 @@ function PhotoTile({
           </span>
         )}
       </div>
-      <button type="button" aria-label={`Retirer la photo ${index + 1}`} onClick={onRemove} className="min-h-11 text-[15px] font-semibold text-terracotta">
-        Retirer
-      </button>
+      <div className="flex items-center justify-between gap-1">
+        <button
+          type="button"
+          aria-label={`Avancer la photo ${index + 1}`}
+          disabled={!canMove[0]}
+          onClick={() => onMove(-1)}
+          className="grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-sand disabled:opacity-30"
+        >
+          <ChevronLeft aria-hidden="true" size={20} />
+        </button>
+        <button type="button" aria-label={`Retirer la photo ${index + 1}`} onClick={onRemove} className="min-h-11 text-[15px] font-semibold text-terracotta">
+          Retirer
+        </button>
+        <button
+          type="button"
+          aria-label={`Reculer la photo ${index + 1}`}
+          disabled={!canMove[1]}
+          onClick={() => onMove(1)}
+          className="grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-sand disabled:opacity-30"
+        >
+          <ChevronRight aria-hidden="true" size={20} />
+        </button>
+      </div>
     </li>
   );
 }

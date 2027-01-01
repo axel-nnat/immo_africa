@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Camera, PhoneCall, Sparkles } from "lucide-react";
+import { ArrowRight, BadgeCheck, Camera, PhoneCall, Rotate3d, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { WhatsappButton } from "@/components/WhatsappButton";
 import { LAUNCH_MODE } from "@/lib/launch";
@@ -48,6 +48,19 @@ function feeCells(fee: { total: number; seeker: number; owner: number }, format:
   return [fee.total, fee.seeker, fee.owner].map(format);
 }
 
+/** Annonces avec visite 360° : notre point fort, mis en avant sur l'accueil. */
+async function tourListings(): Promise<ListingSearchResult[]> {
+  try {
+    const response = await searchListings({ has_tour: true, per_group: 3 });
+    const results = isGroupedResponse(response)
+      ? Object.values(response.grouped_by_usage_class).flatMap((group) => group.results)
+      : response.results;
+    return results.slice(0, 3);
+  } catch {
+    return [];
+  }
+}
+
 /** Une annonce par usage, complétée avec les suivantes. L'accueil s'affiche même si l'API est en panne. */
 async function featuredListings(): Promise<ListingSearchResult[]> {
   try {
@@ -91,7 +104,7 @@ function FirstListingsSoon() {
 }
 
 export default async function Home() {
-  const featured = await featuredListings();
+  const [featured, tours] = await Promise.all([featuredListings(), tourListings()]);
 
   return (
     <main>
@@ -136,6 +149,32 @@ export default async function Home() {
             <FirstListingsSoon />
           )}
         </section>
+
+        {tours.length > 0 && (
+          <section aria-labelledby="visites-360" className="-mx-4 flex flex-col gap-6 bg-forest-deep px-4 py-10 text-white sm:mx-0 sm:rounded-[24px] sm:px-10 sm:py-12">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="flex max-w-[52ch] flex-col gap-2">
+                <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em]">
+                  <Rotate3d aria-hidden="true" size={14} />
+                  Visite 360°
+                </span>
+                <h2 id="visites-360" className="font-serif text-[28px] font-semibold leading-tight sm:text-[32px]">
+                  Visitez avant de vous déplacer
+                </h2>
+                <p className="text-white/80">Entrez dans chaque pièce depuis votre téléphone, regardez tout autour, puis venez visiter seulement si le bien vous plaît.</p>
+              </div>
+              <Link href="/recherche?has_tour=1" className="btn bg-white text-forest-deep hover:bg-white/90">
+                Toutes les visites 360°
+                <ArrowRight aria-hidden="true" size={16} />
+              </Link>
+            </div>
+            <div className="grid gap-6 text-ink sm:grid-cols-2 lg:grid-cols-3">
+              {tours.map((listing) => (
+                <ListingCard key={listing.id} listing={listing} layout="tile" />
+              ))}
+            </div>
+          </section>
+        )}
 
         {LAUNCH_MODE ? (
           <section id="engagements" className="flex scroll-mt-6 flex-col gap-6">

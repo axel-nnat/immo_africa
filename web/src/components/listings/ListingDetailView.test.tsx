@@ -28,6 +28,8 @@ const detail: ListingDetail = {
 };
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+// Les lieux proches se chargent à part (OpenStreetMap) : hors sujet ici.
+vi.mock("./NearbyPlaces", () => ({ NearbyPlaces: () => null }));
 // Ces tests couvrent le parcours complet ; le mode lancement a ses propres tests.
 vi.mock("@/lib/launch", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/launch")>()), LAUNCH_MODE: false }));
 

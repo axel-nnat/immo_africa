@@ -146,6 +146,45 @@ class SiteStatsController extends Controller
         ]);
     }
 
+    /**
+     * Vues et contacts de chaque annonce demandée (page « Annonces » de l'équipe).
+     */
+    public function listings(Request $request): JsonResponse
+    {
+        $ids = collect(explode(',', (string) $request->query('ids')))
+            ->map(fn (string $id): int => (int) trim($id))
+            ->filter(fn (int $id): bool => $id > 0)->unique()->take(100)->values();
+        if ($ids->isEmpty()) {
+            return ApiResponse::success(['items' => (object) []]);
+        }
+
+        $today = Carbon::now(self::TIMEZONE)->startOfDay();
+        $weekStart = $today->copy()->subDays(6)->toDateString();
+        $rows = SiteEvent::query()
+            ->where('day', '>=', $today->copy()->subDays(29)->toDateString())
+            ->whereIn('path', $ids->map(fn (int $id): string => "/annonce/{$id}")->all())
+            ->select('path')
+            ->selectRaw("COUNT(DISTINCT CASE WHEN type = 'view' AND day >= ? THEN visitor END) AS views_7d", [$weekStart])
+            ->selectRaw("COUNT(DISTINCT CASE WHEN type = 'view' THEN visitor END) AS views_30d")
+            ->selectRaw("SUM(CASE WHEN type = 'click' AND kind = 'whatsapp' THEN 1 ELSE 0 END) AS whatsapp_30d")
+            ->selectRaw("SUM(CASE WHEN type = 'click' AND kind = 'phone' THEN 1 ELSE 0 END) AS calls_30d")
+            ->groupBy('path')
+            ->toBase()
+            ->get();
+
+        $items = [];
+        foreach ($rows as $row) {
+            $items[(int) substr((string) $row->path, strlen('/annonce/'))] = [
+                'views_7d' => (int) $row->views_7d,
+                'views_30d' => (int) $row->views_30d,
+                'whatsapp_30d' => (int) $row->whatsapp_30d,
+                'calls_30d' => (int) $row->calls_30d,
+            ];
+        }
+
+        return ApiResponse::success(['items' => (object) $items]);
+    }
+
     /** Efface les statistiques de plus de 13 mois. */
     public static function prune(): int
     {

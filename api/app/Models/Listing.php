@@ -39,6 +39,7 @@ class Listing extends Model
         'moderation_submitted_at', 'moderation_decided_at',
         'moderation_reason_code', 'moderation_message', 'video_processing_status',
         'sla_warning_sent_at', 'sla_breach_sent_at',
+        'details', 'available_from', 'owner_contact_id',
     ];
 
     protected $casts = [
@@ -49,6 +50,11 @@ class Listing extends Model
         'amenities' => 'array',
         'photo_urls' => 'array',
         'panoramas' => 'array',
+        'details' => 'array',
+        'available_from' => 'date',
+        'price_lowered_at' => 'datetime',
+        'rented_at' => 'datetime',
+        'previous_price' => 'integer',
 
         'lat' => 'decimal:7',
         'lng' => 'decimal:7',
@@ -67,6 +73,35 @@ class Listing extends Model
 
     // La dépendance usage_class -> property_type est tranchée :
     // App\Enums\PropertyType::allowedFor() + docs/decisions/0014.
+
+    protected static function booted(): void
+    {
+        // Baisse de prix d'une annonce en ligne : le site affiche « Prix en baisse » pendant 14 jours.
+        static::saving(function (Listing $listing): void {
+            if (! $listing->exists || ! $listing->isDirty('price')) {
+                return;
+            }
+            $before = $listing->getOriginal('price');
+            $after = $listing->price;
+            if (is_numeric($before) && is_numeric($after) && (int) $after < (int) $before && $listing->published_at !== null) {
+                $listing->previous_price = (int) $before;
+                $listing->price_lowered_at = now();
+            } elseif (is_numeric($before) && is_numeric($after) && (int) $after > (int) $before) {
+                $listing->previous_price = null;
+                $listing->price_lowered_at = null;
+            }
+        });
+    }
+
+    /**
+     * Fiche du propriétaire qui a confié le bien à l'équipe (usage interne).
+     *
+     * @return BelongsTo<OwnerContact, $this>
+     */
+    public function ownerContact(): BelongsTo
+    {
+        return $this->belongsTo(OwnerContact::class);
+    }
 
     public function owner(): BelongsTo
     {
@@ -164,6 +199,11 @@ class Listing extends Model
             'is_boosted' => $this->boosted_until !== null && $this->boosted_until->isFuture(),
             'status' => $this->status?->value,
             'published_at_ts' => $this->published_at?->timestamp,
+            // Détails et repères affichés sur les cartes de résultats et utilisés par les filtres.
+            'bedrooms' => $this->details['bedrooms'] ?? null,
+            'furnished' => (bool) ($this->details['furnished'] ?? false),
+            'has_tour' => count($this->panoramas ?? []) > 0,
+            'price_lowered_at_ts' => $this->price_lowered_at?->timestamp,
             '_geo' => ($this->lat !== null && $this->lng !== null)
                 ? ['lat' => (float) $this->lat, 'lng' => (float) $this->lng]
                 : null,

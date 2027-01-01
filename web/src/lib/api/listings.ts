@@ -1,6 +1,8 @@
 import { API_BASE_URL } from "@/lib/api";
 import { addDays, CALENDAR_MONTHS, todayInDouala, type BlockedRange } from "@/lib/booking";
+import { mapDetails, type ListingDetails } from "@/lib/details";
 import { mapPanoramas, type Panorama } from "@/lib/panoramas";
+import type { ListingSearchResult } from "@/lib/types";
 
 export type ListingApiErrorKind = "not_found" | "unavailable";
 
@@ -39,6 +41,15 @@ export interface ListingDetail {
   photo_urls: string[];
   /** Visite virtuelle 360°, si l'équipe l'a préparée. */
   panoramas?: Panorama[];
+  has_tour?: boolean;
+  details?: ListingDetails;
+  available_from?: string | null;
+  /** Ancien prix, pendant les 14 jours qui suivent une baisse. */
+  previous_price?: number | null;
+  /** Bien loué : la page reste visible 30 jours avec « Déjà loué ». */
+  rented_at?: string | null;
+  /** Visiteurs différents sur la page ces 7 derniers jours. */
+  views_7d?: number;
   indice_immoafrica: number | null;
   published_at: string | null;
   owner_id?: number | null;
@@ -132,6 +143,12 @@ export function mapApiListing(value: unknown): ListingDetail {
       : [],
     photo_urls: mapApiPhotoUrls(value.photo_urls),
     panoramas: mapPanoramas(value.panoramas),
+    has_tour: value.has_tour === true,
+    details: mapDetails(value.details),
+    available_from: nullableString(value.available_from),
+    previous_price: nullableNumber(value.previous_price),
+    rented_at: nullableString(value.rented_at),
+    views_7d: nullableNumber(value.views_7d) ?? 0,
     indice_immoafrica: nullableNumber(value.indice_immoafrica),
     published_at: nullableString(value.published_at),
     owner_id: nullableNumber(value.owner_id),
@@ -223,6 +240,16 @@ function listingIdPath(id: number): string {
 
 export async function getListing(id: number): Promise<ListingDetail> {
   return mapApiListing(await fetchApiResource(listingIdPath(id)));
+}
+
+/** Annonces proches (même usage, même ville, prix voisin) ; liste vide si l'API ne répond pas. */
+export async function getSimilarListings(id: number): Promise<ListingSearchResult[]> {
+  try {
+    const data = await fetchApiResource(`${listingIdPath(id)}/similar`);
+    return isRecord(data) && Array.isArray(data.items) ? (data.items as ListingSearchResult[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function getInspection(id: number): Promise<PublicInspection | null> {

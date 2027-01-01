@@ -6,6 +6,7 @@ use App\Enums\PricePeriod;
 use App\Enums\UsageClass;
 use App\Models\Listing;
 use App\Rules\PropertyTypeMatchesUsageClass;
+use App\Support\ListingDetails;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,6 +25,30 @@ class UpdateListingRequest extends FormRequest
         return $listing instanceof Listing
             && $this->user() !== null
             && $this->user()->can('update', $listing);
+    }
+
+    protected function prepareForValidation(): void
+    {
+        // Seule l'équipe rattache une annonce à une fiche propriétaire.
+        if ($this->user()?->role !== 'admin') {
+            $this->request->remove('owner_contact_id');
+            $this->json()->remove('owner_contact_id');
+        }
+    }
+
+    /**
+     * Données validées, avec des détails nettoyés (clés connues, bons types).
+     *
+     * @return array<string, mixed>
+     */
+    public function listingData(): array
+    {
+        $data = $this->validated();
+        if (array_key_exists('details', $data)) {
+            $data['details'] = ListingDetails::clean($data['details']) ?: null;
+        }
+
+        return $data;
     }
 
     public function rules(): array
@@ -59,6 +84,9 @@ class UpdateListingRequest extends FormRequest
 
             'amenities' => ['nullable', 'array'],
             'amenities.*' => ['string', 'max:100'],
+            ...ListingDetails::rules(),
+            // Fiche propriétaire : réservée à l'équipe (ignorée pour les autres comptes dans prepareForValidation).
+            'owner_contact_id' => ['nullable', 'integer', 'exists:owner_contacts,id'],
         ];
     }
 }

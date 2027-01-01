@@ -19,7 +19,8 @@ function buildQueryString(criteria: SearchCriteria): string {
       value.forEach((item) => params.append(`${key}[]`, String(item)));
       continue;
     }
-    params.set(key, String(value));
+    // L'API (Laravel) lit « 1 » / « 0 » pour les cases à cocher.
+    params.set(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
   }
   return params.toString();
 }

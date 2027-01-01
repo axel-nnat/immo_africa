@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ListingDetailView } from "@/components/listings/ListingDetailView";
-import { getBlockedRanges, getInspection, getListing, ListingApiError } from "@/lib/api/listings";
+import { getBlockedRanges, getInspection, getListing, getSimilarListings, ListingApiError } from "@/lib/api/listings";
+import { shortFacts } from "@/lib/details";
 import { isBookable } from "@/lib/booking";
 import { CacheListingView } from "@/lib/offline/CacheListingView";
 import { formatFcfa, formatPricePeriodSuffix, formatSurface } from "@/lib/format";
@@ -27,7 +28,15 @@ export async function generateMetadata({ params }: ListingPageProps): Promise<Me
     const title = listing.title ?? "Annonce";
     const price = listing.price !== null ? `${formatFcfa(listing.price)}${formatPricePeriodSuffix(listing.price_period)}` : null;
     const place = [listing.neighborhood, listing.city].filter(Boolean).join(", ");
-    const facts = [place, formatSurface(listing.surface_m2), price].filter(Boolean).join(" · ");
+    const facts = [
+      listing.has_tour ? "Visite 360°" : null,
+      place,
+      ...shortFacts(listing.details?.bedrooms, listing.details?.furnished),
+      formatSurface(listing.surface_m2),
+      price,
+    ]
+      .filter(Boolean)
+      .join(" · ");
     const description = excerpt(
       [facts, listing.landmark ? `Repère : ${listing.landmark}.` : "", listing.description ?? ""].filter(Boolean).join(". ").replace(/\.\./g, "."),
       200,
@@ -54,8 +63,9 @@ export default async function ListingPage({ params }: ListingPageProps) {
 
   let detail;
   let inspection;
+  let similar;
   try {
-    [detail, inspection] = await Promise.all([getListing(id), getInspection(id)]);
+    [detail, inspection, similar] = await Promise.all([getListing(id), getInspection(id), getSimilarListings(id)]);
   } catch (error) {
     if (error instanceof ListingApiError && error.kind === "not_found") notFound();
     return (
@@ -71,7 +81,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
   return (
     <>
       <CacheListingView detail={detail} inspection={inspection} />
-      <ListingDetailView detail={detail} inspection={inspection} blockedRanges={blockedRanges} />
+      <ListingDetailView detail={detail} inspection={inspection} blockedRanges={blockedRanges} similar={similar} />
     </>
   );
 }

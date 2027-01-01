@@ -48,6 +48,10 @@ class SearchListingsRequest extends FormRequest
             'surface_min' => ['nullable', 'numeric', 'min:0'],
             'surface_max' => ['nullable', 'numeric', 'min:0', Rule::when(fn (Fluent $input): bool => filled($input->get('surface_min')), 'gte:surface_min')],
 
+            'bedrooms_min' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'furnished' => ['nullable', 'boolean'],
+            'has_tour' => ['nullable', 'boolean'],
+
             'amenities' => ['nullable', 'array', 'max:10'],
             'amenities.*' => ['string', 'max:50'],
 

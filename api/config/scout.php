@@ -110,6 +110,9 @@ return [
                     'is_boosted',
                     '__soft_deleted',
                     '_geo',
+                    'bedrooms',
+                    'furnished',
+                    'has_tour',
                 ],
                 'sortableAttributes' => [
                     'price',

@@ -11,6 +11,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Intervention\Image\Interfaces\ImageInterface;
 use Intervention\Image\Laravel\Facades\Image;
 use Throwable;
 
@@ -58,6 +59,10 @@ class ProcessListingPhoto implements ShouldQueue
 
         foreach (self::VARIANTS as $name => $maxWidth) {
             $image = Image::read($disk->get($this->originalKey))->scaleDown(width: $maxWidth);
+            // Filigrane discret sur les grandes photos : elles ne peuvent pas être reprises ailleurs sans la marque.
+            if ($name !== 'thumbnail') {
+                $this->watermark($image);
+            }
             $variantKey = $this->variantKey($name);
 
             $disk->put($variantKey, (string) $image->toJpeg(quality: 78));
@@ -71,6 +76,18 @@ class ProcessListingPhoto implements ShouldQueue
         if ($listing !== null) {
             app(ListingModerationService::class)->publishIfTeamListing($listing);
         }
+    }
+
+    private function watermark(ImageInterface $image): void
+    {
+        $path = resource_path('images/watermark.png');
+        if (! is_file($path)) {
+            return;
+        }
+        $width = max(120, (int) round($image->width() * 0.22));
+        $mark = Image::read($path)->scaleDown(width: $width);
+        $margin = max(10, (int) round($image->width() * 0.02));
+        $image->place($mark, 'bottom-right', $margin, $margin, 60);
     }
 
     public function failed(Throwable $exception): void

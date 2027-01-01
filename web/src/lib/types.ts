@@ -20,6 +20,12 @@ export interface ListingSearchResult {
   lat: number | null;
   lng: number | null;
   thumbnail_url: string | null;
+  bedrooms?: number | null;
+  furnished?: boolean;
+  /** Visite virtuelle 360° disponible : notre point fort, mis en avant partout. */
+  has_tour?: boolean;
+  is_new?: boolean;
+  price_lowered?: boolean;
 }
 
 export interface SearchPagination {
@@ -61,6 +67,9 @@ export interface SearchCriteria {
   surface_min?: number;
   surface_max?: number;
   amenities?: string[];
+  bedrooms_min?: number;
+  furnished?: boolean;
+  has_tour?: boolean;
   lat?: number;
   lng?: number;
   radius_km?: number;

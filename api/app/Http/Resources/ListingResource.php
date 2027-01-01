@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\Listing;
 use App\Services\Listings\ListingLocationFormatter;
 use App\Support\ApproximatePosition;
+use App\Support\ListingDetails;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -49,6 +50,12 @@ class ListingResource extends JsonResource
             'photo_urls' => $this->photo_urls ?? [],
             // Visite virtuelle 360° (une photo panoramique par pièce).
             'panoramas' => $this->panoramas ?? [],
+            'has_tour' => count($this->panoramas ?? []) > 0,
+            'details' => ListingDetails::clean($this->details),
+            'available_from' => $this->available_from?->toDateString(),
+            // « Prix en baisse » pendant 14 jours, avec l'ancien prix barré.
+            'previous_price' => $this->price_lowered_at !== null && $this->price_lowered_at->gt(now()->subDays(14)) ? $this->previous_price : null,
+            'rented_at' => $this->rented_at?->toIso8601String(),
 
             // Caches recalculés par des services dédiés (Lot 2C / 2D) —
             // null tant que ces lots ne sont pas branchés.
@@ -84,6 +91,11 @@ class ListingResource extends JsonResource
                 'moderation_decided_at' => $this->moderation_decided_at?->toIso8601String(),
                 'moderation_reason_code' => $this->moderation_reason_code,
                 'moderation_message' => $this->moderation_message,
+                'owner_contact' => $this->ownerContact === null ? null : [
+                    'id' => $this->ownerContact->id,
+                    'name' => $this->ownerContact->name,
+                    'phone' => $this->ownerContact->phone,
+                ],
             ];
         }
 

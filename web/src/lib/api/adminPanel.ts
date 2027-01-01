@@ -65,3 +65,24 @@ export function removeTeamMember(id: number): Promise<unknown> {
 export function changeAdminPassword(values: { current_password: string; password: string; password_confirmation: string }): Promise<unknown> {
   return apiRequest("/admin/password", "PUT", values);
 }
+
+export interface NotificationState {
+  telegram_configured: boolean;
+  telegram_linked: boolean;
+}
+
+export async function getNotificationState(): Promise<NotificationState> {
+  return apiRequest<NotificationState>("/admin/notifications");
+}
+
+export function saveTelegramToken(token: string): Promise<NotificationState> {
+  return apiRequest<NotificationState>("/admin/notifications", "PUT", { telegram_token: token });
+}
+
+export function testTelegram(): Promise<NotificationState> {
+  return apiRequest<NotificationState>("/admin/notifications/test", "POST");
+}
+
+export function disableTelegram(): Promise<NotificationState> {
+  return apiRequest<NotificationState>("/admin/notifications", "DELETE");
+}

@@ -204,3 +204,21 @@
     animation: none;
   }
 }
+
+/* Élément d'un petit menu déroulant (« Plus » des annonces). */
+.menu-item {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 1rem;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 500;
+}
+.menu-item:hover {
+  background: var(--color-sand);
+}
+.menu-item:disabled {
+  opacity: 0.5;
+}

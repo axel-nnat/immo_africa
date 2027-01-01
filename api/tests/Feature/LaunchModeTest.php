@@ -131,7 +131,7 @@ it('refuse un numéro mal formé et le piège à robots rempli', function () {
     expect(ContactRequest::count())->toBe(0);
 });
 
-it("réserve la liste des demandes à l'administrateur et permet de les marquer traitées", function () {
+it("réserve la liste des demandes à l'administrateur et permet de les suivre jusqu'à la location", function () {
     $request = ContactRequest::create(['name' => 'Awa', 'phone' => '+237690000011']);
 
     $this->getJson('/api/v1/admin/contact-requests')->assertUnauthorized();
@@ -145,10 +145,14 @@ it("réserve la liste des demandes à l'administrateur et permet de les marquer 
         ->assertJsonPath('data.meta.total', 1)
         ->assertJsonPath('data.items.0.phone', '+237690000011');
 
+    // « Traitée » = rappelée : la demande reste à suivre jusqu'à « Loué » ou « Pas intéressé ».
     $this->postJson("/api/v1/admin/contact-requests/{$request->id}/handled")->assertOk();
-    expect($request->fresh()->handled_at)->not->toBeNull();
+    expect($request->fresh()->handled_at)->not->toBeNull()
+        ->and($request->fresh()->status)->toBe('called');
 
+    $this->putJson("/api/v1/admin/contact-requests/{$request->id}", ['status' => 'won'])->assertOk();
     $this->getJson('/api/v1/admin/contact-requests')->assertJsonPath('data.meta.total', 0);
+    $this->getJson('/api/v1/admin/contact-requests?status=closed')->assertJsonPath('data.meta.total', 1);
     $this->getJson('/api/v1/admin/contact-requests?status=all')->assertJsonPath('data.meta.total', 1);
 });
 

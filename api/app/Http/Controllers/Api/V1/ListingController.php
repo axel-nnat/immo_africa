@@ -10,6 +10,7 @@ use App\Http\Requests\UpdateListingRequest;
 use App\Http\Resources\ListingResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Listing;
+use App\Models\SiteEvent;
 use App\Services\Listings\ListingModerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class ListingController extends Controller
     public function store(StoreListingRequest $request): JsonResponse
     {
         $listing = Listing::create([
-            ...$request->validated(),
+            ...$request->listingData(),
             'owner_id' => $request->user()->id,
             'status' => ListingStatus::Draft->value,
         ]);
@@ -40,18 +41,30 @@ class ListingController extends Controller
     public function show(Request $request, Listing $listing): JsonResponse
     {
         $isPublic = $listing->status === ListingStatus::Published;
+        // Bien loué depuis moins de 30 jours : la page reste visible avec « Déjà loué » (liens déjà partagés).
+        $isRecentlyRented = $listing->status === ListingStatus::Archived
+            && $listing->rented_at !== null && $listing->rented_at->gt(now()->subDays(30));
         $isViewableByOwner = $request->user('sanctum')?->can('view', $listing) ?? false;
 
-        if (! $isPublic && ! $isViewableByOwner) {
+        if (! $isPublic && ! $isRecentlyRented && ! $isViewableByOwner) {
             return ApiResponse::error('Annonce introuvable.', status: 404);
         }
 
-        return ApiResponse::success(new ListingResource($listing->load('owner')));
+        $data = (new ListingResource($listing->load(['owner', 'ownerContact'])))->resolve($request);
+        // Preuve sociale : visiteurs différents sur la page ces 7 derniers jours.
+        $data['views_7d'] = SiteEvent::query()
+            ->where('type', 'view')
+            ->where('day', '>=', now('Africa/Douala')->subDays(6)->toDateString())
+            ->where('path', '/annonce/'.$listing->id)
+            ->distinct()
+            ->count('visitor');
+
+        return ApiResponse::success($data);
     }
 
     public function update(UpdateListingRequest $request, Listing $listing): JsonResponse
     {
-        $listing = $this->moderation->updateOwnerContent($listing, $request->validated());
+        $listing = $this->moderation->updateOwnerContent($listing, $request->listingData());
 
         return ApiResponse::success(new ListingResource($listing), 'Annonce mise à jour.');
     }
@@ -60,6 +73,7 @@ class ListingController extends Controller
     {
         $listings = Listing::query()
             ->where('owner_id', $request->user()->id)
+            ->with('ownerContact')
             ->latest()
             ->paginate(20);
 

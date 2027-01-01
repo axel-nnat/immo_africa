@@ -50,6 +50,11 @@ class ListingSearchResource extends JsonResource
             'lat' => ApproximatePosition::round($hit['_geo']['lat'] ?? null),
             'lng' => ApproximatePosition::round($hit['_geo']['lng'] ?? null),
             'thumbnail_url' => $this->thumbnailUrl($hit['photo_urls'] ?? []),
+            'bedrooms' => isset($hit['bedrooms']) ? (int) $hit['bedrooms'] : null,
+            'furnished' => (bool) ($hit['furnished'] ?? false),
+            'has_tour' => (bool) ($hit['has_tour'] ?? false),
+            'is_new' => isset($hit['published_at_ts']) && (int) $hit['published_at_ts'] > now()->subDays(7)->timestamp,
+            'price_lowered' => isset($hit['price_lowered_at_ts']) && (int) $hit['price_lowered_at_ts'] > now()->subDays(14)->timestamp,
         ];
     }
 

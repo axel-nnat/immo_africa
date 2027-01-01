@@ -26,7 +26,8 @@ export const PROPERTY_TYPES: Record<UsageClass, string[]> = {
   event: ["event_hall", "studio", "apartment", "villa", "room"],
 };
 
-export const AMENITIES = ["eau 24h/24", "électricité", "parking", "sécurité"];
+/** Équipements en plus (l’eau, l’électricité, le parking et le gardien ont leurs propres champs). */
+export const AMENITIES = ["climatisation", "cuisine équipée", "balcon ou terrasse", "wifi", "ascenseur", "piscine", "eau chaude"];
 
 export const CITIES: Record<string, [number, number]> = {
   Douala: [4.0511, 9.7679],

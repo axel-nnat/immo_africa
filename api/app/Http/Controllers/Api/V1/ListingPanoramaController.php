@@ -198,6 +198,8 @@ class ListingPanoramaController extends Controller
                 return $result;
             }
             $locked->forceFill(['panoramas' => $result])->saveQuietly();
+            // Le badge « Visite 360° » et le filtre de recherche suivent la visite.
+            $locked->searchable();
 
             return $result;
         });

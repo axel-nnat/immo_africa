@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Rotate3d, Search, SlidersHorizontal, Sofa } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { ChoiceChip } from "@/components/primitives";
 import { CITIES, USAGE_OPTIONS } from "@/lib/listingOptions";
@@ -21,7 +21,9 @@ export function SearchFilters() {
   const usage = searchParams.get("usage_class") ?? "";
   // Sur téléphone, ville, budget et tri restent repliés derrière « Filtres » : les résultats arrivent plus vite.
   const [showMore, setShowMore] = useState(false);
-  const activeFilters = ["city", "price_max", "sort"].filter((key) => searchParams.get(key)).length;
+  const activeFilters = ["city", "price_max", "bedrooms_min", "sort"].filter((key) => searchParams.get(key)).length;
+  const hasTour = searchParams.get("has_tour") === "1";
+  const furnished = searchParams.get("furnished") === "1";
 
   function update(changes: Record<string, string>) {
     const params = new URLSearchParams(searchParams);
@@ -68,7 +70,7 @@ export function SearchFilters() {
           </ChoiceChip>
         ))}
       </div>
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end">
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] lg:items-end">
         <div className="flex items-end gap-2 sm:contents">
           <label className="field flex-1">
             Repère, quartier ou mot-clé
@@ -100,6 +102,7 @@ export function SearchFilters() {
         <div id="filtres-avances" className={`${showMore ? "grid" : "hidden"} gap-3.5 sm:contents`}>
           {select("city", "Ville", [["", "Toutes"], ...Object.keys(CITIES).map((city) => [city, city])])}
           {select("price_max", "Budget maximum", [["", "Sans limite"], ...BUDGETS.map((value) => [String(value), formatFcfa(value)])])}
+          {select("bedrooms_min", "Chambres", [["", "Peu importe"], ["1", "1 ou plus"], ["2", "2 ou plus"], ["3", "3 ou plus"], ["4", "4 ou plus"]])}
           {/* L'API ne trie que les résultats d'un seul usage. */}
           {usage !== "" && select("sort", "Trier par", SORTS)}
         </div>
@@ -107,6 +110,20 @@ export function SearchFilters() {
           <Search aria-hidden="true" size={18} />
           Rechercher
         </button>
+      </div>
+      <div role="group" aria-label="Options" className="flex flex-wrap gap-2">
+        <ChoiceChip active={hasTour} onClick={() => update({ has_tour: hasTour ? "" : "1" })}>
+          <span className="inline-flex items-center gap-1.5">
+            <Rotate3d aria-hidden="true" size={16} />
+            Avec visite 360°
+          </span>
+        </ChoiceChip>
+        <ChoiceChip active={furnished} onClick={() => update({ furnished: furnished ? "" : "1" })}>
+          <span className="inline-flex items-center gap-1.5">
+            <Sofa aria-hidden="true" size={16} />
+            Meublé
+          </span>
+        </ChoiceChip>
       </div>
     </form>
   );

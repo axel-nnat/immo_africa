@@ -6,6 +6,7 @@ use App\Enums\SearchSortOption;
 use App\Enums\UsageClass;
 use App\Http\Resources\ListingSearchResource;
 use App\Models\Listing;
+use Laravel\Scout\Builder;
 
 /**
  * Étape 3, Lot 3A (Tome III 1.3). Service isolé et testé — même
@@ -113,7 +114,7 @@ class ListingSearchService
             $options['facets'] = self::FACETED_ATTRIBUTES;
         }
 
-        /** @var \Laravel\Scout\Builder $builder */
+        /** @var Builder $builder */
         $builder = Listing::search(
             $criteria['q'] ?? '',
             function ($index, string $query, array $searchParams) use ($options) {
@@ -151,6 +152,16 @@ class ListingSearchService
         }
         if (isset($criteria['surface_max'])) {
             $parts[] = sprintf('surface_m2 <= %s', $this->number($criteria['surface_max']));
+        }
+
+        if (isset($criteria['bedrooms_min'])) {
+            $parts[] = sprintf('bedrooms >= %s', $this->number($criteria['bedrooms_min']));
+        }
+        if (filter_var($criteria['furnished'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $parts[] = 'furnished = true';
+        }
+        if (filter_var($criteria['has_tour'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $parts[] = 'has_tour = true';
         }
 
         // Intersection : le bien doit posséder CHAQUE équipement demandé,

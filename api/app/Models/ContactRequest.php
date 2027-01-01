@@ -15,11 +15,20 @@ use Illuminate\Support\Carbon;
  * @property string $phone
  * @property string|null $message
  * @property Carbon|null $handled_at
+ * @property string $status
+ * @property string|null $note
  * @property Carbon $created_at
  */
 class ContactRequest extends Model
 {
-    protected $fillable = ['listing_id', 'name', 'phone', 'message'];
+    /** Suivi d'une demande, de l'appel jusqu'à la location. */
+    public const STATUSES = ['to_call', 'called', 'visit', 'won', 'lost'];
+
+    public const OPEN_STATUSES = ['to_call', 'called', 'visit'];
+
+    protected $fillable = ['listing_id', 'name', 'phone', 'message', 'status', 'note'];
+
+    protected $attributes = ['status' => 'to_call'];
 
     protected $casts = [
         'handled_at' => 'datetime',

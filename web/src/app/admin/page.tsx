@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inbox, PlusCircle, Settings, ShieldCheck } from "lucide-react";
+import { Inbox, PlusCircle, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { StatsDashboard } from "@/components/admin/StatsDashboard";
 import { requireUser } from "@/lib/session/server";
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const SHORTCUTS = [
   { href: "/admin/contacts", label: "Demandes de contact", Icon: Inbox },
   { href: "/publier", label: "Publier une annonce", Icon: PlusCircle },
-  { href: "/admin/moderation", label: "Annonces à valider", Icon: ShieldCheck },
+  { href: "/admin/proprietaires", label: "Propriétaires", Icon: Users },
   { href: "/admin/reglages", label: "Réglages et équipe", Icon: Settings },
 ];
 

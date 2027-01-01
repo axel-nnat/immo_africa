@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/brand/Logo";
+import { FavoritesLink } from "@/components/listings/FavoritesLink";
 import { LAUNCH_MODE } from "@/lib/launch";
 import type { UserRole } from "@/lib/session/types";
 import { useSession } from "./SessionProvider";
@@ -47,6 +48,7 @@ const NAV: Record<UserRole | "visitor", { badge?: string; links: NavLink[]; cta:
           { href: "/admin", label: "Tableau de bord" },
           { href: "/admin/contacts", label: "Demandes" },
           { href: "/mes-annonces", label: "Annonces" },
+          { href: "/admin/proprietaires", label: "Propriétaires" },
           { href: "/publier", label: "Publier" },
           { href: "/admin/reglages", label: "Réglages" },
         ]
@@ -114,6 +116,7 @@ export function SiteHeader() {
           className={`${open ? "flex" : "hidden"} w-full flex-col items-start gap-1 pb-3 lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-x-5 lg:pb-0`}
         >
           {nav.links.map(link)}
+          {nav === NAV.visitor && <FavoritesLink />}
           <Link href={nav.cta.href} className="btn btn-primary">
             {nav.cta.label}
           </Link>

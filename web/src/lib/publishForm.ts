@@ -1,4 +1,5 @@
 import type { OwnerListing } from "@/lib/api/ownerListings";
+import type { ListingDetails } from "@/lib/details";
 import { PROPERTY_TYPES } from "@/lib/listingOptions";
 import type { UsageClass } from "@/lib/types";
 
@@ -17,6 +18,11 @@ export interface PublishFields {
   price: string;
   charges: string;
   deposit: string;
+  /** Chambres, douches, meublé, avance, compteur, eau… (tout est facultatif). */
+  details: ListingDetails;
+  availableFrom: string;
+  /** Fiche du propriétaire qui a confié le bien (équipe seulement). */
+  ownerContactId: number | null;
 }
 
 export const MAX_PHOTOS = 20;
@@ -41,6 +47,9 @@ export function initialFields(listing: OwnerListing | null): PublishFields {
     price: text(listing?.price),
     charges: text(listing?.charges),
     deposit: text(listing?.deposit_amount),
+    details: listing?.details ?? {},
+    availableFrom: listing?.available_from ?? "",
+    ownerContactId: listing?.owner_contact?.id ?? null,
   };
 }
 
@@ -94,6 +103,9 @@ export function toPayload(fields: PublishFields) {
     lat: fields.position?.lat,
     lng: fields.position?.lng,
     amenities: fields.amenities,
+    details: fields.details,
+    available_from: fields.availableFrom || null,
+    owner_contact_id: fields.ownerContactId,
   };
 }
 

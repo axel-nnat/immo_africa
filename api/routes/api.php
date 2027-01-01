@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\V1\Admin\CniReviewController;
 use App\Http\Controllers\Api\V1\Admin\IdentityReviewController;
 use App\Http\Controllers\Api\V1\Admin\InspectionQueueController;
 use App\Http\Controllers\Api\V1\Admin\ListingModerationController;
+use App\Http\Controllers\Api\V1\Admin\NotificationSettingsController;
+use App\Http\Controllers\Api\V1\Admin\OwnerContactController;
 use App\Http\Controllers\Api\V1\Admin\TeamController;
 use App\Http\Controllers\Api\V1\ApplicationController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -17,6 +19,7 @@ use App\Http\Controllers\Api\V1\GeocodeController;
 use App\Http\Controllers\Api\V1\LeaseController;
 use App\Http\Controllers\Api\V1\LeaseTerminationController;
 use App\Http\Controllers\Api\V1\ListingController;
+use App\Http\Controllers\Api\V1\ListingExtrasController;
 use App\Http\Controllers\Api\V1\ListingInspectionController;
 use App\Http\Controllers\Api\V1\ListingMediaController;
 use App\Http\Controllers\Api\V1\ListingPanoramaController;
@@ -126,6 +129,16 @@ Route::prefix('v1')->group(function () {
             Route::post('/team', [TeamController::class, 'store']);
             Route::delete('/team/{user}', [TeamController::class, 'destroy']);
             Route::put('/password', [TeamController::class, 'password']);
+            Route::put('/contact-requests/{contactRequest}', [ContactRequestController::class, 'update']);
+            Route::get('/listing-stats', [SiteStatsController::class, 'listings']);
+            Route::get('/notifications', [NotificationSettingsController::class, 'show']);
+            Route::put('/notifications', [NotificationSettingsController::class, 'update']);
+            Route::post('/notifications/test', [NotificationSettingsController::class, 'test'])->middleware('throttle:10,1');
+            Route::delete('/notifications', [NotificationSettingsController::class, 'destroy']);
+            Route::get('/owner-contacts', [OwnerContactController::class, 'index']);
+            Route::post('/owner-contacts', [OwnerContactController::class, 'store']);
+            Route::put('/owner-contacts/{ownerContact}', [OwnerContactController::class, 'update']);
+            Route::delete('/owner-contacts/{ownerContact}', [OwnerContactController::class, 'destroy']);
         });
         Route::prefix('admin/moderation')->group(function () {
             Route::get('/listings', [ListingModerationController::class, 'index']);
@@ -149,6 +162,9 @@ Route::prefix('v1')->group(function () {
         Route::delete('/listings/{listing}/panoramas/{panoramaId}', [ListingPanoramaController::class, 'destroy'])->whereUuid('panoramaId');
         Route::put('/listings/{listing}', [ListingController::class, 'update']);
         Route::delete('/listings/{listing}', [ListingController::class, 'destroy']);
+        Route::post('/listings/{listing}/rented', [ListingExtrasController::class, 'rented']);
+        Route::post('/listings/{listing}/duplicate', [ListingExtrasController::class, 'duplicate']);
+        Route::put('/listings/{listing}/photos/order', [ListingExtrasController::class, 'reorderPhotos']);
         Route::get('/geocode', [GeocodeController::class, 'search'])->middleware('throttle:geocode');
         Route::post('/listings/{listing}/submit', [ListingController::class, 'submit']);
         Route::post('/listings/{listing}/inspection', [ListingInspectionController::class, 'store']);
@@ -178,7 +194,11 @@ Route::prefix('v1')->group(function () {
     // "Mode Découverte" : navigation libre sans compte). Le controller lit
     // $request->user('sanctum') en interne pour distinguer un visiteur
     // anonyme d'un propriétaire connecté consultant son propre brouillon.
+    // Favoris du visiteur (gardés sur son téléphone) : avant /listings/{listing}.
+    Route::get('/listings/cards', [ListingExtrasController::class, 'cardsByIds'])->middleware('throttle:60,1');
     Route::get('/listings/{listing}', [ListingController::class, 'show']);
+    Route::get('/listings/{listing}/similar', [ListingExtrasController::class, 'similar']);
+    Route::get('/listings/{listing}/nearby', [ListingExtrasController::class, 'nearby'])->middleware('throttle:30,1');
     Route::get('/listings/{listing}/availability', [BookingController::class, 'listingAvailability']);
     Route::get('/listings/{listing}/inspection', [ListingInspectionController::class, 'show']);
 

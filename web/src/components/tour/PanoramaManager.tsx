@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Compass, ImagePlus, LoaderCircle, Route, Save, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Notice } from "@/components/primitives";
 import { apiRequest } from "@/lib/api/client";
 import { mapPanoramas, preparePanorama, ROOM_SUGGESTIONS, type Panorama } from "@/lib/panoramas";
@@ -30,7 +30,18 @@ export function mergeRooms(local: Panorama[], server: Panorama[]): Panorama[] {
   return [...kept, ...server.filter((room) => !keptIds.has(room.id))];
 }
 
-export function PanoramaManager({ listingId, initial }: { listingId: number; initial: Panorama[] }) {
+export function PanoramaManager({
+  listingId,
+  initial,
+  embedded = false,
+  onChange,
+}: {
+  listingId: number;
+  initial: Panorama[];
+  /** Dans le formulaire de publication : pas de lien « Voir l'annonce ». */
+  embedded?: boolean;
+  onChange?: (rooms: Panorama[]) => void;
+}) {
   const [rooms, setRooms] = useState<Panorama[]>(initial);
   const [dirty, setDirty] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(initial[0]?.id ?? null);
@@ -45,6 +56,11 @@ export function PanoramaManager({ listingId, initial }: { listingId: number; ini
   const fileInput = useRef<HTMLInputElement>(null);
 
   const base = `/listings/${listingId}/panoramas`;
+
+  // Le formulaire de publication suit le nombre de pièces (résumé de la relecture).
+  useEffect(() => {
+    onChange?.(rooms);
+  }, [rooms, onChange]);
   const selected = rooms.find((room) => room.id === selectedId) ?? null;
 
   function change(next: Panorama[]) {
@@ -349,9 +365,11 @@ export function PanoramaManager({ listingId, initial }: { listingId: number; ini
             <Save aria-hidden="true" size={18} />
             {dirty ? "Enregistrer la visite" : "Visite enregistrée"}
           </button>
-          <Link href={`/annonce/${listingId}`} className="btn btn-secondary">
-            Voir l’annonce
-          </Link>
+          {!embedded && (
+            <Link href={`/annonce/${listingId}`} className="btn btn-secondary">
+              Voir l’annonce
+            </Link>
+          )}
           {dirty && <span className="text-sm text-ink-soft">Des modifications ne sont pas encore enregistrées.</span>}
         </div>
       )}
