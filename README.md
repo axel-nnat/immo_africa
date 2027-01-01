@@ -10,6 +10,51 @@ Ce dépôt suit la feuille de route en 15 étapes du document
 `ImmoAfrica_Prompt_Maitre_Developpement.md` (document maître faisant foi — voir
 `docs/decisions/0003-outils-qualite-et-installation.md`).
 
+## Le site en ligne (phase de lancement)
+
+Adresse publique : **https://www.immoafricacm.workers.dev** (relais Cloudflare devant Render,
+voir plus bas). Pendant le lancement (`LAUNCH_MODE` dans `web/src/lib/launch.ts`,
+`IMMOAFRICA_LAUNCH_MODE` côté API, activé par défaut), l'équipe publie elle-même les biens que
+les propriétaires lui confient, et les visiteurs la contactent sans compte. La connexion par SMS,
+les dossiers, réservations et paiements restent dans le code mais ne sont pas proposés.
+
+**Pour les visiteurs**
+
+- Recherche souple (majuscules, accents, mots de liaison comme « carrefour », une faute tolérée),
+  filtres ville, budget, chambres, meublé et **avec visite 360°**.
+- Fiche d'annonce : galerie photo 3D, **visite virtuelle 360°** (pièce par pièce, passages entre
+  pièces, gyroscope du téléphone), « L'essentiel » (chambres, douches, meublé, étage,
+  disponibilité), services (compteur, eau, groupe, gardien, parking, route), avance en mois,
+  badges Nouveau / Prix en baisse, lieux utiles à proximité (OpenStreetMap), annonces similaires,
+  partage WhatsApp, favoris sans compte (`/favoris`).
+- Contact : WhatsApp en un clic ou « Être rappelé » (formulaire sans compte).
+- Statistiques de visite maison, anonymes (ni cookie, ni adresse IP).
+
+**Pour l'équipe** (lien « Espace équipe » en bas de chaque page, connexion par mot de passe)
+
+| Page | Rôle |
+|---|---|
+| `/admin` | Tableau de bord : visiteurs par jour, pages vues, clics WhatsApp et appels, provenance, appareils |
+| `/admin/contacts` | Demandes de rappel et suivi client (à rappeler → rappelé → visite → loué / pas intéressé), notes |
+| `/mes-annonces` | Annonces : vues et contacts par annonce, modifier, visite 360°, marquer loué, dupliquer, supprimer |
+| `/publier` | Publication en 6 étapes, dont la visite 360° (facultative) |
+| `/mes-annonces/{id}/visite-360` | Pièces 360°, ordre, passages entre pièces, vue d'entrée |
+| `/admin/proprietaires` | Fiches des propriétaires qui confient leurs biens |
+| `/admin/reglages` | Coordonnées du site, réseaux sociaux, alertes Telegram, équipe, mot de passe |
+
+**Hébergement gratuit** : un seul conteneur Docker sur Render (Caddy, PHP-FPM, Next.js,
+Meilisearch, file d'attente, tâches planifiées), base Postgres et stockage des photos sur
+Supabase, relais Cloudflare Worker (`deploy/cloudflare/`) pour les opérateurs qui bloquent
+Render. Détails et variables d'environnement : [`deploy/RENDER.md`](deploy/RENDER.md).
+
+- `ADMIN_PHONE` / `ADMIN_PASSWORD` : compte principal de l'équipe. Le mot de passe changé sur le
+  site n'est pas écrasé au redémarrage ; changer `ADMIN_PASSWORD` dans Render sert de secours.
+- `PUBLIC_SITE_URL` : adresse publique (celle du relais). `PROXY_KEY` : clé partagée avec le relais
+  pour retrouver l'adresse IP réelle des visiteurs (limites anti-abus).
+- `CONTACT_WHATSAPP` : numéro par défaut, remplacé par celui choisi dans Réglages.
+- Après chaque `git push`, le déploiement se lance depuis Render (le dépôt est lié par son adresse
+  publique : pas de déploiement automatique).
+
 ## Structure
 
 ```
@@ -57,7 +102,12 @@ cd mobile && npm install && npx expo start
 
 ## Où en est le projet
 
-**État actuel — Étape 8 en cours de validation, non close.**
+**Au 2027-01-01 — phase de lancement en ligne.** Pest : 675 tests passés (22 ignorés, faute de
+Meilisearch en test), PHPStan sans erreur ; web : 184 tests Vitest, lint, typecheck et build
+réussis. Restent à faire : ajouter `PROXY_KEY` dans Render et le relais, publier les premières
+vraies annonces, essayer en vrai la visite 360° et les alertes Telegram.
+
+**Historique — Étape 8 (parcours complet) en cours de validation, non close.**
 
 - `api/` : Laravel 12 ; à la reprise du 2026-10-07, Pest complet : 596 passés / 4 ignorés,
   PHPStan niveau 5 sans erreur et `composer audit` sans avis. La recette sur base fraîche

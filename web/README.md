@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ImmoAfrica — site web
 
-## Getting Started
+Next.js 16.5.3 (App Router, React 19, Tailwind 4), servi avec l'API Laravel (`../api`).
+Vue d'ensemble du projet et du site en ligne : [`../README.md`](../README.md).
 
-First, run the development server:
+## Démarrer
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+API_BASE_URL=http://localhost:8000 NEXT_PUBLIC_API_BASE_URL=http://localhost:8000 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- `API_BASE_URL` : adresse de l'API vue par le serveur Next (lue à l'exécution).
+- `NEXT_PUBLIC_API_BASE_URL` : adresse publique du site (lue au build ; remplacée au démarrage
+  sur Render).
+- `NEXT_PUBLIC_CONTACT_WHATSAPP` : numéro par défaut (l'équipe le change dans Réglages).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Vérifier
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx tsc --noEmit -p .   # types
+npx eslint src          # lint
+npx vitest run          # tests
+npx next build          # build de production
+```
 
-## Learn More
+## Repères dans le code
 
-To learn more about Next.js, take a look at the following resources:
+- `src/lib/launch.ts` : `LAUNCH_MODE` (phase de lancement : contact sans compte, équipe qui publie).
+- `src/app/` : pages (`annonce/[id]`, `recherche`, `publier`, `favoris`, `admin/*`…).
+- `src/components/tour/` : visite virtuelle 360° (Photo Sphere Viewer, chargé à l'ouverture).
+- `src/components/listings/` : fiche d'annonce, galerie 3D, favoris, partage, lieux proches.
+- `src/components/admin/` : tableau de bord, demandes, réglages, propriétaires.
+- `src/components/layout/Analytics.tsx` : statistiques de visite anonymes.
+- `src/lib/siteSettings*.ts` : coordonnées du site, lues depuis l'API (gardées 5 minutes).
+- `public/sw.js` : service worker (page hors ligne, cache des photos) — généré par
+  `scripts/generate-service-worker.mjs`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Les textes s'adressent à des visiteurs, pas à des développeurs : phrases simples, en français,
+sans jargon technique.
