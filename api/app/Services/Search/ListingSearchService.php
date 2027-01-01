@@ -134,6 +134,11 @@ class ListingSearchService
     private function buildFilter(array $criteria): string
     {
         $parts = ['status = "published"'];
+        // Annonces supprimées : l'index les garde avec __soft_deleted = 1 (scout.soft_delete),
+        // et notre recherche personnalisée remplace le filtre que Scout ajouterait lui-même.
+        if (config('scout.soft_delete', false)) {
+            $parts[] = '__soft_deleted = 0';
+        }
 
         foreach (['usage_class', 'property_type', 'price_period', 'city', 'neighborhood'] as $field) {
             if (! empty($criteria[$field])) {
